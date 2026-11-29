@@ -137,6 +137,23 @@ class ClientBackend(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def create_moodle_session_pairing_code(self, user: ClientUser) -> str:
+        """Create a short-lived, single-use code for the browser extension."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def accept_moodle_session_pairing(
+        self, pairing_code: str, storage_state: dict[str, Any]
+    ) -> SyncResult:
+        """Save a validated Moodle browser state for the paired account."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def disconnect_moodle(self, user: ClientUser) -> SyncResult:
+        """Delete Moodle session data saved for this user."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def get_disabled_sources(self, user: ClientUser) -> set[str]:
         """Return source subscriptions disabled for this user."""
         raise NotImplementedError

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connect Moodle</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <h1>Connect Moodle</h1>
+      <p class="warning">
+        This sends your Moodle session to Smart Calendar. The server can access
+        Moodle until the session expires. Never share the pairing code.
+      </p>
+      <label for="app-url">Smart Calendar HTTPS URL</label>
+      <input id="app-url" type="url" placeholder="https://your-app.onrender.com">
+      <label for="pairing-code">One-time pairing code</label>
+      <input id="pairing-code" type="password" autocomplete="off">
+      <button id="send" type="button">Send Moodle session</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Calendar Moodle Session Connector",
+  "version": "1.0.0",
+  "description": "Transfers the Moodle session cookie to your Smart Calendar account.",
+  "permissions": ["activeTab", "cookies", "storage"],
+  "host_permissions": ["https://courses.ctda.hcmus.edu.vn/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

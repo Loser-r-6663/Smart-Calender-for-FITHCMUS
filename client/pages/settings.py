@@ -163,55 +163,74 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 ).props("unelevated no-caps color=positive")
 
         with ui.dialog() as moodle_dialog, ui.card().classes("credential-dialog"):
-            ui.label("Connect Moodle calendar").classes("form-title credential-title")
+            ui.label("Connect Moodle").classes("form-title credential-title")
             ui.label(
-                "In Moodle, open Calendar → Export calendar → Get calendar URL, "
-                "then paste the private URL below. It contains an access token "
-                "and will be stored encrypted; do not share it."
+                "The browser extension transfers only the Moodle session cookie "
+                "over HTTPS. The server stores it encrypted and can access Moodle "
+                "until that session expires. Never share the pairing code."
             ).classes("connection-copy credential-note")
             ui.link(
-                "Open Moodle calendar",
-                "https://courses.ctda.hcmus.edu.vn/calendar/view.php",
+                "Open Moodle",
+                "https://courses.ctda.hcmus.edu.vn/my/",
                 new_tab=True,
             ).classes("source-link")
-            moodle_calendar_url = ui.input("Private calendar export URL").props(
-                "outlined type=url autocomplete=off"
-            ).classes("w-full")
+            moodle_pairing_code = None
+            if config.mode == "live":
+                ui.label(
+                    "Install the Smart Calendar Moodle Session extension, sign in "
+                    "to Moodle in this browser, then enter this code in the extension."
+                ).classes("connection-copy")
+                moodle_pairing_code = ui.input(
+                    "One-time pairing code (expires in 5 minutes)"
+                ).props("outlined readonly autocomplete=off").classes("w-full")
+            else:
+                ui.label(
+                    "Moodle connection is simulated in demo mode."
+                ).classes("connection-copy")
             moodle_message = ui.label().classes("login-error")
             moodle_message.visible = False
 
-            async def save_moodle_calendar_url() -> None:
+            async def connect_moodle_extension() -> None:
                 nonlocal status
                 moodle_message.visible = False
-                save_moodle_button.props(add="loading disable")
+                pairing_button.props(add="loading disable")
                 try:
-                    result = await backend.save_moodle_calendar_url(
-                        user,
-                        moodle_calendar_url.value or "",
-                    )
-                    if not result.ok:
-                        moodle_message.text = result.message
+                    if config.mode == "live":
+                        moodle_pairing_code.value = (
+                            await backend.create_moodle_session_pairing_code(user)
+                        )
+                        moodle_message.text = (
+                            "Enter this code in the extension within 5 minutes."
+                        )
                         moodle_message.visible = True
-                        return
-                    status = await backend.get_connection_status(user)
-                    moodle_calendar_url.value = ""
-                    moodle_dialog.close()
-                    connection_cards.refresh()
-                    ui.notify(result.message, type="positive", position="bottom-right")
+                    else:
+                        result = await backend.connect_moodle(user)
+                        if not result.ok:
+                            moodle_message.text = result.message
+                            moodle_message.visible = True
+                            return
+                        status = await backend.get_connection_status(user)
+                        connection_cards.refresh()
+                        ui.notify(result.message, type="positive", position="bottom-right")
+                except (RuntimeError, ValueError):
+                    moodle_message.text = "Could not create a pairing code. Sign in again and retry."
+                    moodle_message.visible = True
                 finally:
-                    save_moodle_button.props(remove="loading disable")
+                    pairing_button.props(remove="loading disable")
 
-            async def disconnect_moodle_calendar() -> None:
+            async def disconnect_moodle() -> None:
                 nonlocal status
                 moodle_message.visible = False
                 disconnect_moodle_button.props(add="loading disable")
                 try:
-                    result = await backend.save_moodle_calendar_url(user, "")
+                    result = await backend.disconnect_moodle(user)
                     if not result.ok:
                         moodle_message.text = result.message
                         moodle_message.visible = True
                         return
                     status = await backend.get_connection_status(user)
+                    if moodle_pairing_code is not None:
+                        moodle_pairing_code.value = ""
                     moodle_dialog.close()
                     connection_cards.refresh()
                     ui.notify(result.message, type="positive", position="bottom-right")
@@ -224,12 +243,14 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 )
                 disconnect_moodle_button = ui.button(
                     "Disconnect",
-                    on_click=disconnect_moodle_calendar,
+                    on_click=disconnect_moodle,
                 ).props("flat no-caps")
                 disconnect_moodle_button.visible = status.moodle_configured
-                save_moodle_button = ui.button(
-                    "Save calendar link",
-                    on_click=save_moodle_calendar_url,
+                pairing_button = ui.button(
+                    "Generate pairing code"
+                    if config.mode == "live"
+                    else "Simulate connection",
+                    on_click=connect_moodle_extension,
                 ).props("unelevated no-caps color=positive")
 
         @ui.refreshable
@@ -249,7 +270,7 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                         "Moodle",
                         status.moodle,
                         status.moodle_configured,
-                        "Assignments and course deadlines from your Moodle calendar",
+                        "Assignments and course deadlines from your Moodle account",
                         moodle_dialog.open,
                     ),
                 ):
@@ -275,7 +296,7 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                                 (
                                     "Update credentials"
                                     if name == "Student Portal" and configured
-                                    else "Update calendar link"
+                                    else "Update Moodle session"
                                     if name == "Moodle" and configured
                                     else "Connect"
                                 ),
