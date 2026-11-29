@@ -1,18 +1,15 @@
+const APP_URL = "https://smart-calender-for-fithcmus.onrender.com";
 const PORTAL_URL = "https://portal.ctdb.hcmus.edu.vn/sinh-vien/ket-qua-dkhp";
 const MOODLE_URL = "https://courses.ctda.hcmus.edu.vn/my/";
 
-const appUrlInput = document.querySelector("#app-url");
 const pairingCodeInput = document.querySelector("#pairing-code");
 const sendButton = document.querySelector("#send");
+const sendLabel = document.querySelector("#send-label");
 const statusMessage = document.querySelector("#status");
-
-chrome.storage.local.get(["smartCalendarUrl"], ({ smartCalendarUrl }) => {
-  if (smartCalendarUrl) appUrlInput.value = smartCalendarUrl;
-});
 
 function showStatus(message, failed = false) {
   statusMessage.textContent = message;
-  statusMessage.style.color = failed ? "#a32121" : "#176b55";
+  statusMessage.dataset.state = failed ? "error" : "success";
 }
 
 function normalizeSameSite(value) {
@@ -61,42 +58,16 @@ document.querySelector("#open-moodle").addEventListener("click", () => {
 });
 
 async function sendSessions() {
-  const appUrl = appUrlInput.value.trim();
   const pairingCode = pairingCodeInput.value.trim();
-  let appOrigin;
-
-  try {
-    const appAddress = new URL(appUrl);
-    if (
-      appAddress.protocol !== "https:" ||
-      appAddress.username ||
-      appAddress.password ||
-      !pairingCode
-    ) {
-      throw new Error();
-    }
-    appOrigin = appAddress.origin;
-  } catch {
-    showStatus("Enter the HTTPS app URL and pairing code.", true);
+  if (!pairingCode) {
+    showStatus("Paste the one-time pairing code from Settings.", true);
+    pairingCodeInput.focus();
     return;
   }
 
   sendButton.disabled = true;
+  sendLabel.textContent = "Connecting...";
   try {
-    const originPattern = `${appOrigin}/*`;
-    const hasPermission = await chrome.permissions.contains({
-      origins: [originPattern],
-    });
-    if (!hasPermission) {
-      const granted = await chrome.permissions.request({
-        origins: [originPattern],
-      });
-      if (!granted) {
-        showStatus("Permission to contact Smart Calendar was denied.", true);
-        return;
-      }
-    }
-
     const [portalCookies, moodleCookies] = await Promise.all([
       chrome.cookies.getAll({ url: PORTAL_URL }),
       chrome.cookies.getAll({ url: MOODLE_URL }),
@@ -114,15 +85,16 @@ async function sendSessions() {
 
     if (!portalSessionCookies.length && !moodleSessionCookies.length) {
       showStatus(
-        "No Portal or Moodle session cookies found. Sign in to at least one service and retry.",
+        "No signed-in session found. Sign in to Portal or Moodle and try again.",
         true,
       );
       return;
     }
 
-    showStatus("Sending the available service sessions securely...");
-    const response = await fetch(`${appOrigin}/api/session`, {
+    showStatus("Sending your available sessions securely...");
+    const response = await fetch(`${APP_URL}/api/session`, {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         pairing_code: pairingCode,
@@ -137,20 +109,21 @@ async function sendSessions() {
       );
     }
 
-    await chrome.storage.local.set({ smartCalendarUrl: appOrigin });
     pairingCodeInput.value = "";
+    const connected = [
+      portalSessionCookies.length ? "Portal" : "",
+      moodleSessionCookies.length ? "Moodle" : "",
+    ]
+      .filter(Boolean)
+      .join(" and ");
     showStatus(
-      `Connected ${[
-        portalSessionCookies.length ? "Portal" : "",
-        moodleSessionCookies.length ? "Moodle" : "",
-      ]
-        .filter(Boolean)
-        .join(" and ")}. You can close this popup.`,
+      `${connected} connected. Refresh Settings to update the status.`,
     );
   } catch (error) {
     showStatus(error.message || "Could not connect to Smart Calendar.", true);
   } finally {
     sendButton.disabled = false;
+    sendLabel.textContent = "Send available sessions";
   }
 }
 

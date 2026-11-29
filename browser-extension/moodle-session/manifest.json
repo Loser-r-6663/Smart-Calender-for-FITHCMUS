@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Smart Calendar Session Connector",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Transfers signed-in Portal and Moodle sessions to Smart Calendar.",
-  "permissions": ["cookies", "storage"],
+  "permissions": ["cookies"],
   "host_permissions": [
     "https://courses.ctda.hcmus.edu.vn/*",
-    "https://portal.ctdb.hcmus.edu.vn/*"
+    "https://portal.ctdb.hcmus.edu.vn/*",
+    "https://smart-calender-for-fithcmus.onrender.com/*"
   ],
-  "optional_host_permissions": ["https://*/*"],
   "action": {
     "default_popup": "popup.html"
   }
