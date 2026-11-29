@@ -39,10 +39,15 @@ class PortalCrawler(PlaywrightCrawler):
             return json.loads(self.user.portal_session)
 
     def check_state(self):
-        assert self.user.portal_username and self.user.portal_password
-
         if not self.state:
-            assert APP_ROLE != "SERVER"
+            if APP_ROLE == "SERVER":
+                raise ConnectionError(
+                    "Portal requires a browser session. Reconnect using the extension."
+                )
+            if not (self.user.portal_username and self.user.portal_password):
+                raise ConnectionError(
+                    "Portal session is missing. Reconnect using the extension."
+                )
             return False, {"headless": False, "storage_state": None}
 
         headless = APP_ROLE == "SERVER"
@@ -57,6 +62,10 @@ class PortalCrawler(PlaywrightCrawler):
             if page.url.startswith(self.login_url):
                 username = self.user.portal_username
                 password = self.user.portal_password
+                if not username or not password:
+                    raise ConnectionError(
+                        "Portal session expired. Reconnect using the extension."
+                    )
                 page.locator('xpath=//*[@id="dnn_ctr_Login_Login_DNN_txtUsername"]').fill(username)
                 page.locator('xpath=//*[@id="dnn_ctr_Login_Login_DNN_txtPassword"]').fill(password)
                 page.locator('xpath=//*[@id="dnn_ctr_Login_Login_DNN_cmdLogin"]').click()

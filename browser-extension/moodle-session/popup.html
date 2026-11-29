@@ -3,21 +3,30 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Connect Moodle</title>
+    <title>Connect Smart Calendar</title>
     <link rel="stylesheet" href="popup.css">
   </head>
   <body>
     <main>
-      <h1>Connect Moodle</h1>
+      <h1>Connect university accounts</h1>
       <p class="warning">
-        This sends your Moodle session to Smart Calendar. The server can access
-        Moodle until the session expires. Never share the pairing code.
+        This sends signed-in session cookies to Smart Calendar over HTTPS. The
+        server stores them encrypted and can access your accounts until sessions
+        expire. Disconnect in Settings to delete the saved copies.
       </p>
+      <p class="instructions">
+        Open each service, sign in, then reopen this extension and send the
+        available sessions. The pairing code is single-use.
+      </p>
+      <div class="open-links">
+        <button id="open-portal" class="secondary" type="button">Open Student Portal</button>
+        <button id="open-moodle" class="secondary" type="button">Open Moodle</button>
+      </div>
       <label for="app-url">Smart Calendar HTTPS URL</label>
       <input id="app-url" type="url" placeholder="https://your-app.onrender.com">
       <label for="pairing-code">One-time pairing code</label>
       <input id="pairing-code" type="password" autocomplete="off">
-      <button id="send" type="button">Send Moodle session</button>
+      <button id="send" type="button">Send available sessions</button>
       <p id="status" role="status" aria-live="polite"></p>
     </main>
     <script src="popup.js"></script>

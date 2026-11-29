@@ -120,73 +120,164 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
 
         with ui.dialog() as portal_dialog, ui.card().classes("credential-dialog"):
             ui.label("Connect Student Portal").classes("form-title credential-title")
-            ui.label(
-                "These credentials are sent directly to the backend and stored encrypted."
-            ).classes("connection-copy credential-note")
-            portal_username = ui.input("Student ID").props(
-                "outlined autocomplete=username"
-            ).classes("w-full")
-            portal_password = ui.input("Portal password", password=True).props(
-                "outlined password-toggle autocomplete=current-password"
-            ).classes("w-full")
             portal_message = ui.label().classes("login-error")
             portal_message.visible = False
 
-            async def save_portal_credentials() -> None:
-                nonlocal status
-                portal_message.visible = False
-                save_portal_button.props(add="loading disable")
-                try:
-                    result = await backend.save_portal_credentials(
-                        user,
-                        portal_username.value or "",
-                        portal_password.value or "",
-                    )
-                    if not result.ok:
-                        portal_message.text = result.message
-                        portal_message.visible = True
-                        return
-                    status = await backend.get_connection_status(user)
-                    portal_password.value = ""
-                    portal_dialog.close()
-                    connection_cards.refresh()
-                    ui.notify(result.message, type="positive", position="bottom-right")
-                finally:
-                    save_portal_button.props(remove="loading disable")
+            if config.mode == "live":
+                ui.label(
+                    "The extension sends Portal cookies to this app over HTTPS. "
+                    "They are stored encrypted and let the server access your Portal "
+                    "account until they expire. Disconnecting deletes the saved copy "
+                    "but does not sign you out of Portal."
+                ).classes("connection-copy credential-note")
+                ui.link(
+                    "Download the Chrome/Edge extension",
+                    "/downloads/session-extension.zip",
+                ).classes("source-link")
+                ui.link(
+                    "Open Student Portal",
+                    "https://portal.ctdb.hcmus.edu.vn/sinh-vien/ket-qua-dkhp",
+                    new_tab=True,
+                ).classes("source-link")
+                portal_pairing_code = ui.input(
+                    "One-time pairing code (expires in 15 minutes)"
+                ).props("outlined readonly autocomplete=off").classes("w-full")
 
-            with ui.row().classes("justify-end w-full gap-2"):
-                ui.button("Cancel", on_click=portal_dialog.close).props(
-                    "flat no-caps"
-                )
-                save_portal_button = ui.button(
-                    "Save credentials", on_click=save_portal_credentials
-                ).props("unelevated no-caps color=positive")
+                async def connect_portal_extension() -> None:
+                    portal_message.visible = False
+                    portal_pairing_button.props(add="loading disable")
+                    try:
+                        portal_pairing_code.value = (
+                            await backend.create_session_pairing_code(user)
+                        )
+                        portal_message.text = (
+                            "Open and sign in to Portal and Moodle, then enter this "
+                            "code in the extension. Refresh Settings after a successful "
+                            "transfer."
+                        )
+                        portal_message.visible = True
+                    except (RuntimeError, ValueError):
+                        portal_message.text = (
+                            "Could not create a pairing code. Sign in again and retry."
+                        )
+                        portal_message.visible = True
+                    finally:
+                        portal_pairing_button.props(remove="loading disable")
+
+                async def disconnect_portal() -> None:
+                    nonlocal status
+                    portal_message.visible = False
+                    disconnect_portal_button.props(add="loading disable")
+                    try:
+                        result = await backend.disconnect_portal(user)
+                        if not result.ok:
+                            portal_message.text = result.message
+                            portal_message.visible = True
+                            return
+                        status = await backend.get_connection_status(user)
+                        portal_pairing_code.value = ""
+                        portal_dialog.close()
+                        connection_cards.refresh()
+                        ui.notify(
+                            result.message, type="positive", position="bottom-right"
+                        )
+                    finally:
+                        disconnect_portal_button.props(remove="loading disable")
+
+                with ui.row().classes("justify-end w-full gap-2"):
+                    ui.button("Cancel", on_click=portal_dialog.close).props(
+                        "flat no-caps"
+                    )
+                    disconnect_portal_button = ui.button(
+                        "Disconnect Portal",
+                        on_click=disconnect_portal,
+                    ).props("flat no-caps")
+                    disconnect_portal_button.visible = status.portal_configured
+                    portal_pairing_button = ui.button(
+                        "Generate pairing code",
+                        on_click=connect_portal_extension,
+                    ).props("unelevated no-caps color=positive")
+            else:
+                ui.label(
+                    "Portal connection is simulated in demo mode."
+                ).classes("connection-copy credential-note")
+                portal_username = ui.input("Student ID").props(
+                    "outlined autocomplete=username"
+                ).classes("w-full")
+                portal_password = ui.input("Portal password", password=True).props(
+                    "outlined password-toggle autocomplete=current-password"
+                ).classes("w-full")
+
+                async def save_portal_credentials() -> None:
+                    nonlocal status
+                    portal_message.visible = False
+                    save_portal_button.props(add="loading disable")
+                    try:
+                        result = await backend.save_portal_credentials(
+                            user,
+                            portal_username.value or "",
+                            portal_password.value or "",
+                        )
+                        if not result.ok:
+                            portal_message.text = result.message
+                            portal_message.visible = True
+                            return
+                        status = await backend.get_connection_status(user)
+                        portal_password.value = ""
+                        portal_dialog.close()
+                        connection_cards.refresh()
+                        ui.notify(
+                            result.message, type="positive", position="bottom-right"
+                        )
+                    finally:
+                        save_portal_button.props(remove="loading disable")
+
+                with ui.row().classes("justify-end w-full gap-2"):
+                    ui.button("Cancel", on_click=portal_dialog.close).props(
+                        "flat no-caps"
+                    )
+                    save_portal_button = ui.button(
+                        "Save credentials", on_click=save_portal_credentials
+                    ).props("unelevated no-caps color=positive")
 
         with ui.dialog() as moodle_dialog, ui.card().classes("credential-dialog"):
             ui.label("Connect Moodle").classes("form-title credential-title")
             ui.label(
-                "The browser extension transfers only the Moodle session cookie "
-                "over HTTPS. The server stores it encrypted and can access Moodle "
-                "until that session expires. Never share the pairing code."
+                (
+                    "The extension transfers Portal and Moodle session cookies over "
+                    "HTTPS. The server stores them encrypted and can access each "
+                    "account until its session expires. Disconnecting deletes the "
+                    "saved copy; it does not sign you out of either service. Never "
+                    "share the code."
+                    if config.mode == "live"
+                    else "Moodle connection is simulated in demo mode."
+                )
             ).classes("connection-copy credential-note")
-            ui.link(
-                "Open Moodle",
-                "https://courses.ctda.hcmus.edu.vn/my/",
-                new_tab=True,
-            ).classes("source-link")
+            if config.mode == "live":
+                ui.link(
+                    "Download the Chrome/Edge extension",
+                    "/downloads/session-extension.zip",
+                ).classes("source-link")
+                ui.link(
+                    "Open Student Portal",
+                    "https://portal.ctdb.hcmus.edu.vn/sinh-vien/ket-qua-dkhp",
+                    new_tab=True,
+                ).classes("source-link")
+                ui.link(
+                    "Open Moodle",
+                    "https://courses.ctda.hcmus.edu.vn/my/",
+                    new_tab=True,
+                ).classes("source-link")
             moodle_pairing_code = None
             if config.mode == "live":
                 ui.label(
-                    "Install the Smart Calendar Moodle Session extension, sign in "
-                    "to Moodle in this browser, then enter this code in the extension."
+                    "Sign in to Portal and Moodle in this browser, then enter this "
+                    "code in the extension. It can transfer either or both sessions. "
+                    "Refresh Settings after a successful transfer."
                 ).classes("connection-copy")
                 moodle_pairing_code = ui.input(
-                    "One-time pairing code (expires in 5 minutes)"
+                    "One-time pairing code (expires in 15 minutes)"
                 ).props("outlined readonly autocomplete=off").classes("w-full")
-            else:
-                ui.label(
-                    "Moodle connection is simulated in demo mode."
-                ).classes("connection-copy")
             moodle_message = ui.label().classes("login-error")
             moodle_message.visible = False
 
@@ -197,10 +288,10 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 try:
                     if config.mode == "live":
                         moodle_pairing_code.value = (
-                            await backend.create_moodle_session_pairing_code(user)
+                            await backend.create_session_pairing_code(user)
                         )
                         moodle_message.text = (
-                            "Enter this code in the extension within 5 minutes."
+                            "Enter this code in the extension within 15 minutes."
                         )
                         moodle_message.visible = True
                     else:
@@ -278,7 +369,9 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                         status_text, status_class = "Connected", "status-connected"
                     elif configured:
                         status_text, status_class = (
-                            "Credentials saved",
+                            "Connection saved"
+                            if config.mode == "live"
+                            else "Credentials saved",
                             "status-configured",
                         )
                     else:
@@ -294,7 +387,13 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                             ui.badge(status_text).classes(status_class)
                             ui.button(
                                 (
-                                    "Update credentials"
+                                    "Update Portal session"
+                                    if (
+                                        config.mode == "live"
+                                        and name == "Student Portal"
+                                        and configured
+                                    )
+                                    else "Update credentials"
                                     if name == "Student Portal" and configured
                                     else "Update Moodle session"
                                     if name == "Moodle" and configured

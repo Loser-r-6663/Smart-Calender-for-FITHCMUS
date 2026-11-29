@@ -24,6 +24,16 @@ h1 {
   color: #5b4300;
 }
 
+.instructions {
+  margin: 0;
+}
+
+.open-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 label {
   font-weight: 600;
 }
@@ -45,6 +55,17 @@ button {
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+button.secondary {
+  border: 1px solid #176b55;
+  background: white;
+  color: #176b55;
+}
+
+#send:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 #status {

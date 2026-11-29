@@ -367,6 +367,26 @@ class MockBackend(ClientBackend):
         self._moodle_connected.discard(user.id)
         return SyncResult(ok=True, message="Mock Moodle disconnected")
 
+    async def disconnect_portal(self, user: ClientUser) -> SyncResult:
+        self._portal_configured.discard(user.id)
+        self._portal_connected.discard(user.id)
+        return SyncResult(ok=True, message="Mock Portal disconnected")
+
+    async def create_session_pairing_code(self, user: ClientUser) -> str:
+        return "mock-pairing-code"
+
+    async def accept_session_pairing(
+        self,
+        pairing_code: str,
+        *,
+        portal_storage_state: dict[str, Any] | None = None,
+        moodle_storage_state: dict[str, Any] | None = None,
+    ) -> SyncResult:
+        return SyncResult(
+            ok=False,
+            message="Session pairing is unavailable in demo mode",
+        )
+
     async def get_disabled_sources(self, user: ClientUser) -> set[str]:
         return set(self._disabled_sources.get(user.id, set()))
 

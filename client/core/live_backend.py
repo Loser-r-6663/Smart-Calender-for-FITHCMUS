@@ -54,7 +54,7 @@ class LiveBackend(ClientBackend):
         self._personal_tasks_by_id: dict[str, dict[str, Any]] = {}
         self._public_tasks_by_id: dict[str, dict[str, Any]] = {}
         self._merged_tasks_by_id: dict[str, dict[str, Any]] = {}
-        self._moodle_pairing_codes: dict[str, tuple[str, float]] = {}
+        self._session_pairing_codes: dict[str, tuple[str, float]] = {}
 
     def _state_repository(self, user: ClientUser):
         from Database.Repository.user_task_state_repository import (
@@ -646,7 +646,8 @@ class LiveBackend(ClientBackend):
             portal=backend_user.portal_status,
             moodle=backend_user.moodle_status,
             portal_configured=bool(
-                backend_user.portal_username and backend_user.portal_password
+                backend_user.portal_session
+                or (backend_user.portal_username and backend_user.portal_password)
             ),
             moodle_configured=bool(
                 backend_user.moodle_session or backend_user.moodle_ical_url
@@ -712,24 +713,34 @@ class LiveBackend(ClientBackend):
             ),
         )
 
-    async def create_moodle_session_pairing_code(self, user: ClientUser) -> str:
+    async def create_session_pairing_code(self, user: ClientUser) -> str:
         if user.id not in self._users or not self._access_tokens.get(user.id):
-            raise ValueError("Sign in again before pairing the Moodle extension")
+            raise ValueError("Sign in again before pairing the session extension")
 
         now = time.monotonic()
-        self._moodle_pairing_codes = {
+        self._session_pairing_codes = {
             code: pairing
-            for code, pairing in self._moodle_pairing_codes.items()
+            for code, pairing in self._session_pairing_codes.items()
             if pairing[1] > now
         }
         code = secrets.token_urlsafe(32)
-        self._moodle_pairing_codes[code] = (user.id, now + 300)
+        self._session_pairing_codes[code] = (user.id, now + 900)
         return code
 
-    async def accept_moodle_session_pairing(
-        self, pairing_code: str, storage_state: dict[str, Any]
+    async def create_moodle_session_pairing_code(self, user: ClientUser) -> str:
+        return await self.create_session_pairing_code(user)
+
+    async def accept_session_pairing(
+        self,
+        pairing_code: str,
+        *,
+        portal_storage_state: dict[str, Any] | None = None,
+        moodle_storage_state: dict[str, Any] | None = None,
     ) -> SyncResult:
-        pairing = self._moodle_pairing_codes.pop(pairing_code, None)
+        if portal_storage_state is None and moodle_storage_state is None:
+            return SyncResult(ok=False, message="No service sessions were provided")
+
+        pairing = self._session_pairing_codes.pop(pairing_code, None)
         if pairing is None or pairing[1] <= time.monotonic():
             return SyncResult(
                 ok=False,
@@ -740,33 +751,64 @@ class LiveBackend(ClientBackend):
         backend_user = self._users.get(user_id)
         access_token = self._access_tokens.get(user_id)
         if backend_user is None or not access_token:
-            return SyncResult(ok=False, message="Sign in again before pairing Moodle")
+            return SyncResult(ok=False, message="Sign in again before pairing services")
 
         from Database.Repository.user_repository import UserRepository
+
+        updates: dict[str, Any] = {}
+        if portal_storage_state is not None:
+            updates.update(
+                {
+                    "portal_session": json.dumps(portal_storage_state),
+                    "portal_username": None,
+                    "portal_password": None,
+                    "portal_status": True,
+                }
+            )
+        if moodle_storage_state is not None:
+            updates.update(
+                {
+                    "moodle_session": json.dumps(moodle_storage_state),
+                    "moodle_ical_url": None,
+                    "moodle_status": True,
+                }
+            )
 
         try:
             updated_user = await asyncio.to_thread(
                 UserRepository(access_token=access_token).update_user,
                 user_id,
-                {
-                    "moodle_session": json.dumps(storage_state),
-                    "moodle_ical_url": None,
-                    "moodle_status": True,
-                },
+                updates,
             )
         except (HTTPError, RequestException, RuntimeError, TypeError, ValueError) as error:
             logger.error(
-                "Could not save paired Moodle session for user %s: %s",
+                "Could not save paired service sessions for user %s: %s",
                 user_id,
                 type(error).__name__,
             )
             return SyncResult(
                 ok=False,
-                message="Could not save the Moodle session. Generate a new pairing code and retry.",
+                message="Could not save the service session. Generate a new pairing code and retry.",
             )
 
         self._users[user_id] = updated_user
-        return SyncResult(ok=True, message="Moodle session connected")
+        connected = [
+            name
+            for name, state in (
+                ("Portal", portal_storage_state),
+                ("Moodle", moodle_storage_state),
+            )
+            if state is not None
+        ]
+        return SyncResult(ok=True, message=f"{' and '.join(connected)} session connected")
+
+    async def accept_moodle_session_pairing(
+        self, pairing_code: str, storage_state: dict[str, Any]
+    ) -> SyncResult:
+        return await self.accept_session_pairing(
+            pairing_code,
+            moodle_storage_state=storage_state,
+        )
 
     async def disconnect_moodle(self, user: ClientUser) -> SyncResult:
         backend_user = self._users.get(user.id)
@@ -795,12 +837,47 @@ class LiveBackend(ClientBackend):
             return SyncResult(ok=False, message="Could not disconnect Moodle")
 
         self._users[user.id] = updated_user
-        self._moodle_pairing_codes = {
+        self._session_pairing_codes = {
             code: pairing
-            for code, pairing in self._moodle_pairing_codes.items()
+            for code, pairing in self._session_pairing_codes.items()
             if pairing[0] != user.id
         }
         return SyncResult(ok=True, message="Moodle disconnected")
+
+    async def disconnect_portal(self, user: ClientUser) -> SyncResult:
+        backend_user = self._users.get(user.id)
+        access_token = self._access_tokens.get(user.id)
+        if backend_user is None or not access_token:
+            return SyncResult(ok=False, message="Sign in again before disconnecting Portal")
+
+        from Database.Repository.user_repository import UserRepository
+
+        try:
+            updated_user = await asyncio.to_thread(
+                UserRepository(access_token=access_token).update_user,
+                user.id,
+                {
+                    "portal_session": None,
+                    "portal_username": None,
+                    "portal_password": None,
+                    "portal_status": False,
+                },
+            )
+        except (HTTPError, RequestException, RuntimeError, TypeError, ValueError) as error:
+            logger.error(
+                "Could not disconnect Portal for user %s: %s",
+                user.id,
+                type(error).__name__,
+            )
+            return SyncResult(ok=False, message="Could not disconnect Portal")
+
+        self._users[user.id] = updated_user
+        self._session_pairing_codes = {
+            code: pairing
+            for code, pairing in self._session_pairing_codes.items()
+            if pairing[0] != user.id
+        }
+        return SyncResult(ok=True, message="Portal disconnected")
 
     async def save_portal_credentials(
         self, user: ClientUser, portal_username: str, portal_password: str
@@ -937,8 +1014,10 @@ class LiveBackend(ClientBackend):
             )
         portal_ready = (
             "Portal" in enabled_personal_sources
-            and backend_user.portal_username
-            and backend_user.portal_password
+            and (
+                backend_user.portal_session
+                or (backend_user.portal_username and backend_user.portal_password)
+            )
         )
         moodle_ready = (
             "Moodle" in enabled_personal_sources
@@ -1011,9 +1090,9 @@ class LiveBackend(ClientBackend):
         super().logout(user)
         self._users.pop(user.id, None)
         self._access_tokens.pop(user.id, None)
-        self._moodle_pairing_codes = {
+        self._session_pairing_codes = {
             code: pairing
-            for code, pairing in self._moodle_pairing_codes.items()
+            for code, pairing in self._session_pairing_codes.items()
             if pairing[0] != user.id
         }
         for cache in (self._original_groups, self._personal_tasks_by_id,

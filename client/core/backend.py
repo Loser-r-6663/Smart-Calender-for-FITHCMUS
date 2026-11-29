@@ -154,6 +154,27 @@ class ClientBackend(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def disconnect_portal(self, user: ClientUser) -> SyncResult:
+        """Delete Portal session data saved for this user."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def create_session_pairing_code(self, user: ClientUser) -> str:
+        """Create a short-lived, single-use code for the browser extension."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def accept_session_pairing(
+        self,
+        pairing_code: str,
+        *,
+        portal_storage_state: dict[str, Any] | None = None,
+        moodle_storage_state: dict[str, Any] | None = None,
+    ) -> SyncResult:
+        """Save validated browser states for the paired account."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def get_disabled_sources(self, user: ClientUser) -> set[str]:
         """Return source subscriptions disabled for this user."""
         raise NotImplementedError

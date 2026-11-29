@@ -64,12 +64,17 @@ def run_personal_crawl(
         if platform not in enabled_sources:
             continue
         if platform == "Portal" and not (
-            backend_user.portal_username
-            and backend_user.portal_password
+            backend_user.portal_session
+            or (
+                backend_user.portal_username
+                and backend_user.portal_password
+            )
         ):
             backend_user.portal_status = False
             failed_sources.append(platform)
-            logger.warning("Personal crawl source=Portal stage=readiness error=MissingCredentials")
+            logger.warning(
+                "Personal crawl source=Portal stage=readiness error=MissingSession"
+            )
             continue
         if platform == "Moodle" and not (
             backend_user.moodle_session or backend_user.moodle_ical_url

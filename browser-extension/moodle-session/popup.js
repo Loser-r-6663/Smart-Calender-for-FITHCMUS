@@ -1,3 +1,4 @@
+const PORTAL_URL = "https://portal.ctdb.hcmus.edu.vn/sinh-vien/ket-qua-dkhp";
 const MOODLE_URL = "https://courses.ctda.hcmus.edu.vn/my/";
 
 const appUrlInput = document.querySelector("#app-url");
@@ -27,16 +28,54 @@ function normalizeSameSite(value) {
   }
 }
 
-async function sendMoodleSession() {
+function serializeCookie(cookie) {
+  return {
+    name: cookie.name,
+    value: cookie.value,
+    domain: cookie.domain,
+    path: cookie.path,
+    expires: Number.isFinite(cookie.expirationDate)
+      ? cookie.expirationDate
+      : -1,
+    httpOnly: cookie.httpOnly,
+    secure: cookie.secure,
+    sameSite: normalizeSameSite(cookie.sameSite),
+  };
+}
+
+function belongsToHost(cookie, url) {
+  const cookieHost = cookie.domain.replace(/^\./, "").toLowerCase();
+  const allowedHosts =
+    url === PORTAL_URL
+      ? ["portal.ctdb.hcmus.edu.vn", "ctdb.hcmus.edu.vn"]
+      : ["courses.ctda.hcmus.edu.vn"];
+  return allowedHosts.includes(cookieHost);
+}
+
+document.querySelector("#open-portal").addEventListener("click", () => {
+  chrome.tabs.create({ url: PORTAL_URL });
+});
+
+document.querySelector("#open-moodle").addEventListener("click", () => {
+  chrome.tabs.create({ url: MOODLE_URL });
+});
+
+async function sendSessions() {
   const appUrl = appUrlInput.value.trim();
   const pairingCode = pairingCodeInput.value.trim();
   let appOrigin;
 
   try {
-    appOrigin = new URL(appUrl).origin;
-    if (!appUrl.startsWith("https://") || !pairingCode) {
+    const appAddress = new URL(appUrl);
+    if (
+      appAddress.protocol !== "https:" ||
+      appAddress.username ||
+      appAddress.password ||
+      !pairingCode
+    ) {
       throw new Error();
     }
+    appOrigin = appAddress.origin;
   } catch {
     showStatus("Enter the HTTPS app URL and pairing code.", true);
     return;
@@ -44,21 +83,6 @@ async function sendMoodleSession() {
 
   sendButton.disabled = true;
   try {
-    const [activeTab] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-    let activeOrigin;
-    try {
-      activeOrigin = activeTab?.url ? new URL(activeTab.url).origin : "";
-    } catch {
-      activeOrigin = "";
-    }
-    if (activeOrigin !== new URL(MOODLE_URL).origin) {
-      showStatus("Open Moodle in this tab and sign in before connecting.", true);
-      return;
-    }
-
     const originPattern = `${appOrigin}/*`;
     const hasPermission = await chrome.permissions.contains({
       origins: [originPattern],
@@ -73,43 +97,56 @@ async function sendMoodleSession() {
       }
     }
 
-    const cookies = await chrome.cookies.getAll({ url: MOODLE_URL });
-    const sessionCookies = cookies.filter(
-      (cookie) => cookie.name === "MoodleSession",
-    );
-    if (sessionCookies.length === 0) {
-      showStatus("No Moodle session cookie found. Sign in to Moodle and retry.", true);
+    const [portalCookies, moodleCookies] = await Promise.all([
+      chrome.cookies.getAll({ url: PORTAL_URL }),
+      chrome.cookies.getAll({ url: MOODLE_URL }),
+    ]);
+    const portalSessionCookies = portalCookies
+      .filter((cookie) => belongsToHost(cookie, PORTAL_URL))
+      .map(serializeCookie);
+    const moodleSessionCookies = moodleCookies
+      .filter(
+        (cookie) =>
+          cookie.name === "MoodleSession" &&
+          belongsToHost(cookie, MOODLE_URL),
+      )
+      .map(serializeCookie);
+
+    if (!portalSessionCookies.length && !moodleSessionCookies.length) {
+      showStatus(
+        "No Portal or Moodle session cookies found. Sign in to at least one service and retry.",
+        true,
+      );
       return;
     }
 
-    const transferCookies = sessionCookies.map((cookie) => ({
-      name: cookie.name,
-      value: cookie.value,
-      domain: cookie.domain,
-      path: cookie.path,
-      expires: Number.isFinite(cookie.expirationDate) ? cookie.expirationDate : -1,
-      httpOnly: cookie.httpOnly,
-      secure: cookie.secure,
-      sameSite: normalizeSameSite(cookie.sameSite),
-    }));
-
-    showStatus("Sending the Moodle session securely...");
-    const response = await fetch(`${appOrigin}/api/moodle/session`, {
+    showStatus("Sending the available service sessions securely...");
+    const response = await fetch(`${appOrigin}/api/session`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         pairing_code: pairingCode,
-        cookies: transferCookies,
+        portal_cookies: portalSessionCookies,
+        moodle_cookies: moodleSessionCookies,
       }),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(payload.detail || `Smart Calendar returned HTTP ${response.status}`);
+      throw new Error(
+        payload.detail || `Smart Calendar returned HTTP ${response.status}`,
+      );
     }
 
     await chrome.storage.local.set({ smartCalendarUrl: appOrigin });
     pairingCodeInput.value = "";
-    showStatus("Moodle session connected. You can close this popup.");
+    showStatus(
+      `Connected ${[
+        portalSessionCookies.length ? "Portal" : "",
+        moodleSessionCookies.length ? "Moodle" : "",
+      ]
+        .filter(Boolean)
+        .join(" and ")}. You can close this popup.`,
+    );
   } catch (error) {
     showStatus(error.message || "Could not connect to Smart Calendar.", true);
   } finally {
@@ -117,4 +154,4 @@ async function sendMoodleSession() {
   }
 }
 
-sendButton.addEventListener("click", sendMoodleSession);
+sendButton.addEventListener("click", sendSessions);
