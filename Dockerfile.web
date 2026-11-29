@@ -4,7 +4,8 @@ WORKDIR /app
 
 COPY requirements-web.txt ./
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements-web.txt
+COPY requirements-semantic.txt ./
+RUN pip install --no-cache-dir -r requirements-web.txt -r requirements-semantic.txt
 RUN playwright install --with-deps chromium
 
 COPY DataProcessor ./DataProcessor
@@ -12,11 +13,15 @@ COPY Database ./Database
 COPY Scheduler ./Scheduler
 COPY academic_search ./academic_search
 COPY client ./client
+COPY fixtures/search_semantic/setup_model.py ./fixtures/search_semantic/setup_model.py
+
+RUN python -m fixtures.search_semantic.setup_model /app/models/multilingual-e5-small
 
 ENV CLIENT_MODE=live \
     CLIENT_HOST=0.0.0.0 \
     CLIENT_PORT=8080 \
     APP_ROLE=SERVER \
+    SEARCH_SEMANTIC_MODEL=/app/models/multilingual-e5-small \
     PYTHONUNBUFFERED=1
 
 EXPOSE 8080
