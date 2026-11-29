@@ -165,7 +165,10 @@ class UserRepository(BaseSupabaseClient):
             timeout=30,
         )
         self._raise(response)
-        return self.row_to_user(response.json()[0])
+        rows = response.json()
+        if not rows:
+            raise RuntimeError("User update did not return a row")
+        return self.row_to_user(rows[0])
 
     def delete_user(self, user: User | str):
         id_ = user.id if isinstance(user, User) else user

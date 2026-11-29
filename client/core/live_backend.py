@@ -760,8 +760,6 @@ class LiveBackend(ClientBackend):
             updates.update(
                 {
                     "portal_session": json.dumps(portal_storage_state),
-                    "portal_username": None,
-                    "portal_password": None,
                     "portal_status": True,
                 }
             )
@@ -889,17 +887,33 @@ class LiveBackend(ClientBackend):
         access_token = self._access_tokens.get(user.id)
         if access_token is None:
             return SyncResult(ok=False, message="Sign in again before connecting Portal")
+        clean_username = portal_username.strip()
 
         try:
             updated_user = await asyncio.to_thread(
                 UserRepository(access_token=access_token).update_user,
                 user.id,
                 {
-                    "portal_username": portal_username.strip(),
+                    "portal_username": clean_username,
                     "portal_password": portal_password,
                 },
             )
-        except (HTTPError, TypeError, ValueError):
+        except (RequestException, RuntimeError, TypeError, ValueError, IndexError) as error:
+            logger.error(
+                "Could not save Portal credentials for user %s: %s",
+                user.id,
+                type(error).__name__,
+            )
+            return SyncResult(ok=False, message="Could not save Portal credentials")
+
+        if (
+            updated_user.portal_username != clean_username
+            or updated_user.portal_password != portal_password
+        ):
+            logger.error(
+                "Portal credential update was not reflected for user %s",
+                user.id,
+            )
             return SyncResult(ok=False, message="Could not save Portal credentials")
 
         self._users[user.id] = updated_user
