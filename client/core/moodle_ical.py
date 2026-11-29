@@ -79,7 +79,7 @@ def load_moodle_calendar(url: str) -> Calendar:
             )
         except requests.RequestException:
             raise MoodleCalendarError(
-                "Could not retrieve the Moodle calendar feed"
+                "Could not connect to Moodle to retrieve the calendar feed"
             ) from None
 
         try:
@@ -102,6 +102,10 @@ def load_moodle_calendar(url: str) -> Calendar:
                     raise MoodleCalendarError(
                         "Moodle calendar feed is larger than the allowed limit"
                     )
+        except requests.HTTPError:
+            raise MoodleCalendarError(
+                f"Moodle returned HTTP {response.status_code} while loading the calendar"
+            ) from None
         except requests.RequestException:
             raise MoodleCalendarError(
                 "Could not retrieve the Moodle calendar feed"

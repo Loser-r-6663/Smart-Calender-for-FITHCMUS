@@ -666,12 +666,12 @@ class LiveBackend(ClientBackend):
 
             try:
                 await asyncio.to_thread(load_moodle_calendar, clean_url)
-            except MoodleCalendarError:
+            except MoodleCalendarError as error:
                 return SyncResult(
                     ok=False,
                     message=(
                         "Could not read the Moodle calendar URL. Check that you "
-                        "copied the private calendar export link."
+                        f"copied the private calendar export link. {error}"
                     ),
                 )
 
