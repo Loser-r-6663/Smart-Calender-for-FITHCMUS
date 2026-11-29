@@ -22,9 +22,13 @@ class User(BaseModel):
         default=None,
         description="Session string / cookies trên Moodle"
     )
+    moodle_ical_url: str | None = Field(
+        default=None,
+        description="URL lịch iCalendar riêng tư của Moodle"
+    )
     moodle_status: bool = Field(
         default=False,
-        description="Trạng thái hợp lệ của session Moodle"
+        description="Trạng thái kết nối Moodle"
     )
     portal_session: str | None = Field(
         default=None,

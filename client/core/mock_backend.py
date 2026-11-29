@@ -342,6 +342,18 @@ class MockBackend(ClientBackend):
         self._moodle_connected.add(user.id)
         return SyncResult(ok=True, message="Mock Moodle connection complete")
 
+    async def save_moodle_calendar_url(
+        self, user: ClientUser, calendar_url: str
+    ) -> SyncResult:
+        await asyncio.sleep(0.05)
+        if calendar_url.strip():
+            self._moodle_configured.add(user.id)
+            self._moodle_connected.add(user.id)
+            return SyncResult(ok=True, message="Mock Moodle calendar connected")
+        self._moodle_configured.discard(user.id)
+        self._moodle_connected.discard(user.id)
+        return SyncResult(ok=True, message="Mock Moodle calendar disconnected")
+
     async def get_disabled_sources(self, user: ClientUser) -> set[str]:
         return set(self._disabled_sources.get(user.id, set()))
 

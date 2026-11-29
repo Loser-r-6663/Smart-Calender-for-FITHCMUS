@@ -130,6 +130,13 @@ class ClientBackend(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def save_moodle_calendar_url(
+        self, user: ClientUser, calendar_url: str
+    ) -> SyncResult:
+        """Validate and save the user's private Moodle calendar export URL."""
+        raise NotImplementedError
+
+    @abstractmethod
     async def get_disabled_sources(self, user: ClientUser) -> set[str]:
         """Return source subscriptions disabled for this user."""
         raise NotImplementedError

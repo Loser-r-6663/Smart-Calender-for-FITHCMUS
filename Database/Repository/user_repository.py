@@ -31,6 +31,7 @@ class UserRepository(BaseSupabaseClient):
             "portal_username": crypto.encrypt(user.portal_username),
             "portal_password": crypto.encrypt(user.portal_password),
             "moodle_session": crypto.encrypt(user.moodle_session),
+            "moodle_ical_url": crypto.encrypt(user.moodle_ical_url),
             "moodle_status": bool(user.moodle_status),
             "portal_session": crypto.encrypt(user.portal_session),
             "portal_status": bool(user.portal_status),
@@ -45,6 +46,7 @@ class UserRepository(BaseSupabaseClient):
             "portal_username": crypto.decrypt(row.get("portal_username")),
             "portal_password": crypto.decrypt(row.get("portal_password")),
             "moodle_session": crypto.decrypt(row.get("moodle_session")),
+            "moodle_ical_url": crypto.decrypt(row.get("moodle_ical_url")),
             "moodle_status": bool(row.get("moodle_status", False)),
             "portal_session": crypto.decrypt(row.get("portal_session")),
             "portal_status": bool(row.get("portal_status", False)),
@@ -131,6 +133,10 @@ class UserRepository(BaseSupabaseClient):
                 payload["portal_password"] = crypto.encrypt(update_data.portal_password)
             if update_data.moodle_session is not None:
                 payload["moodle_session"] = crypto.encrypt(update_data.moodle_session)
+            if update_data.moodle_ical_url is not None:
+                payload["moodle_ical_url"] = crypto.encrypt(
+                    update_data.moodle_ical_url
+                )
             payload["moodle_status"] = bool(update_data.moodle_status)
             if update_data.portal_session is not None:
                 payload["portal_session"] = crypto.encrypt(update_data.portal_session)
@@ -143,6 +149,7 @@ class UserRepository(BaseSupabaseClient):
                 "portal_username",
                 "portal_password",
                 "moodle_session",
+                "moodle_ical_url",
                 "portal_session",
             ):
                 if field in payload:

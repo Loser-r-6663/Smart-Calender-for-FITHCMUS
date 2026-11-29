@@ -644,7 +644,68 @@ class LiveBackend(ClientBackend):
             portal_configured=bool(
                 backend_user.portal_username and backend_user.portal_password
             ),
-            moodle_configured=bool(backend_user.moodle_session),
+            moodle_configured=bool(
+                backend_user.moodle_session or backend_user.moodle_ical_url
+            ),
+        )
+
+    async def save_moodle_calendar_url(
+        self, user: ClientUser, calendar_url: str
+    ) -> SyncResult:
+        backend_user = self._users.get(user.id)
+        access_token = self._access_tokens.get(user.id)
+        if backend_user is None or access_token is None:
+            return SyncResult(ok=False, message="Sign in again before connecting Moodle")
+
+        clean_url = calendar_url.strip()
+        if clean_url:
+            from client.core.moodle_ical import (
+                MoodleCalendarError,
+                load_moodle_calendar,
+            )
+
+            try:
+                await asyncio.to_thread(load_moodle_calendar, clean_url)
+            except MoodleCalendarError:
+                return SyncResult(
+                    ok=False,
+                    message=(
+                        "Could not read the Moodle calendar URL. Check that you "
+                        "copied the private calendar export link."
+                    ),
+                )
+
+        from Database.Repository.user_repository import UserRepository
+
+        try:
+            updated_user = await asyncio.to_thread(
+                UserRepository(access_token=access_token).update_user,
+                user.id,
+                {
+                    "moodle_ical_url": clean_url or None,
+                    "moodle_session": None,
+                    "moodle_status": bool(clean_url),
+                },
+            )
+        except (RequestException, RuntimeError, TypeError, ValueError) as error:
+            logger.error(
+                "Could not save Moodle calendar URL for user %s: %s",
+                user.id,
+                type(error).__name__,
+            )
+            return SyncResult(
+                ok=False,
+                message="Could not save the Moodle calendar URL.",
+            )
+
+        self._users[user.id] = updated_user
+        return SyncResult(
+            ok=True,
+            message=(
+                "Moodle calendar connected"
+                if clean_url
+                else "Moodle calendar disconnected"
+            ),
         )
 
     async def save_portal_credentials(
@@ -766,6 +827,7 @@ class LiveBackend(ClientBackend):
             backend_user.portal_username
             or backend_user.portal_session
             or backend_user.moodle_session
+            or backend_user.moodle_ical_url
         ):
             return SyncResult(
                 ok=False,
@@ -786,7 +848,7 @@ class LiveBackend(ClientBackend):
         )
         moodle_ready = (
             "Moodle" in enabled_personal_sources
-            and backend_user.moodle_session
+            and (backend_user.moodle_session or backend_user.moodle_ical_url)
         )
         if not (portal_ready or moodle_ready):
             return SyncResult(

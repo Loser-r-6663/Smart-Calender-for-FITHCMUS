@@ -71,25 +71,42 @@ def run_personal_crawl(
             failed_sources.append(platform)
             logger.warning("Personal crawl source=Portal stage=readiness error=MissingCredentials")
             continue
-        if platform == "Moodle" and not backend_user.moodle_session:
+        if platform == "Moodle" and not (
+            backend_user.moodle_session or backend_user.moodle_ical_url
+        ):
             backend_user.moodle_status = False
             failed_sources.append(platform)
-            logger.warning("Personal crawl source=Moodle stage=readiness error=MissingSession")
+            logger.warning(
+                "Personal crawl source=Moodle stage=readiness error=MissingCalendar"
+            )
             continue
 
         stage = "fetch"
         try:
-            fetched = crawler.fetch_data()
+            if platform == "Moodle" and backend_user.moodle_ical_url:
+                from client.core.moodle_ical import fetch_moodle_calendar_tasks
+
+                extracted_tasks.extend(
+                    fetch_moodle_calendar_tasks(
+                        backend_user.moodle_ical_url,
+                        str(backend_user.id),
+                    )
+                )
+                backend_user.moodle_status = True
+            else:
+                fetched = crawler.fetch_data()
+                setattr(backend_user, f"{platform.lower()}_status", True)
+                state = getattr(crawler, "state", None)
+                if state:
+                    setattr(backend_user, f"{platform.lower()}_session", json.dumps(state))
+                stage = "parse"
+                raw_tasks = [
+                    task.update(platform=platform, updated_at=datetime.now())
+                    for task in fetched
+                ]
+                extracted_tasks.extend(creator.parse_tasks(raw_tasks))
+
             setattr(backend_user, f"{platform.lower()}_status", True)
-            state = getattr(crawler, "state", None)
-            if state:
-                setattr(backend_user, f"{platform.lower()}_session", json.dumps(state))
-            stage = "parse"
-            raw_tasks = [
-                task.update(platform=platform, updated_at=datetime.now())
-                for task in fetched
-            ]
-            extracted_tasks.extend(creator.parse_tasks(raw_tasks))
         except Exception as error:
             if stage == "fetch":
                 setattr(backend_user, f"{platform.lower()}_status", False)
