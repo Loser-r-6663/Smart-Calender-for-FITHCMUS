@@ -13,6 +13,8 @@ services:
         value: 0.0.0.0
       - key: APP_ROLE
         value: SERVER
+      - key: SEARCH_SEMANTIC_MODEL
+        value: /app/models/multilingual-e5-small
       - key: CLIENT_STORAGE_SECRET
         generateValue: true
       - key: SUPABASE_URL
