@@ -122,6 +122,41 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
             ui.label("Connect Student Portal").classes("form-title credential-title")
             portal_message = ui.label().classes("login-error")
             portal_message.visible = False
+            portal_username = ui.input("Student ID").props(
+                "outlined autocomplete=username"
+            ).classes("w-full")
+            portal_password = ui.input("Portal password", password=True).props(
+                "outlined password-toggle autocomplete=current-password"
+            ).classes("w-full")
+
+            async def save_portal_credentials() -> None:
+                nonlocal status
+                portal_message.visible = False
+                save_portal_button.props(add="loading disable")
+                try:
+                    result = await backend.save_portal_credentials(
+                        user,
+                        portal_username.value or "",
+                        portal_password.value or "",
+                    )
+                    if not result.ok:
+                        portal_message.text = result.message
+                        portal_message.visible = True
+                        return
+                    status = await backend.get_connection_status(user)
+                    portal_password.value = ""
+                    if config.mode != "live":
+                        portal_dialog.close()
+                    connection_cards.refresh()
+                    ui.notify(
+                        result.message, type="positive", position="bottom-right"
+                    )
+                finally:
+                    save_portal_button.props(remove="loading disable")
+
+            save_portal_button = ui.button(
+                "Save credentials", on_click=save_portal_credentials
+            ).props("unelevated no-caps color=positive").classes("w-full")
 
             if config.mode == "live":
                 ui.label(
@@ -129,6 +164,11 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                     "They are stored encrypted and let the server access your Portal "
                     "account until they expire. Disconnecting deletes the saved copy "
                     "but does not sign you out of Portal."
+                ).classes("connection-copy credential-note")
+                ui.label(
+                    "You can also save your Portal ID and password encrypted in "
+                    "your account database. Session pairing through the extension "
+                    "remains available."
                 ).classes("connection-copy credential-note")
                 ui.link(
                     "Download the Chrome/Edge extension",
@@ -201,44 +241,11 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 ui.label(
                     "Portal connection is simulated in demo mode."
                 ).classes("connection-copy credential-note")
-                portal_username = ui.input("Student ID").props(
-                    "outlined autocomplete=username"
-                ).classes("w-full")
-                portal_password = ui.input("Portal password", password=True).props(
-                    "outlined password-toggle autocomplete=current-password"
-                ).classes("w-full")
-
-                async def save_portal_credentials() -> None:
-                    nonlocal status
-                    portal_message.visible = False
-                    save_portal_button.props(add="loading disable")
-                    try:
-                        result = await backend.save_portal_credentials(
-                            user,
-                            portal_username.value or "",
-                            portal_password.value or "",
-                        )
-                        if not result.ok:
-                            portal_message.text = result.message
-                            portal_message.visible = True
-                            return
-                        status = await backend.get_connection_status(user)
-                        portal_password.value = ""
-                        portal_dialog.close()
-                        connection_cards.refresh()
-                        ui.notify(
-                            result.message, type="positive", position="bottom-right"
-                        )
-                    finally:
-                        save_portal_button.props(remove="loading disable")
 
                 with ui.row().classes("justify-end w-full gap-2"):
                     ui.button("Cancel", on_click=portal_dialog.close).props(
                         "flat no-caps"
                     )
-                    save_portal_button = ui.button(
-                        "Save credentials", on_click=save_portal_credentials
-                    ).props("unelevated no-caps color=positive")
 
         with ui.dialog() as moodle_dialog, ui.card().classes("credential-dialog"):
             ui.label("Connect Moodle").classes("form-title credential-title")
