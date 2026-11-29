@@ -50,10 +50,14 @@ def register_login_page(backend: ClientBackend, config: AppConfig) -> None:
                         login_button.props(add="loading disable")
                         try:
                             previous = app.storage.user.pop("user", None)
+                            app.storage.user.pop("auth_session", None)
                             if previous:
                                 backend.logout(ClientUser(**previous))
                             user = await controller.login(username.value, password.value)
+                            auth_session = backend.export_auth_session(user)
                             app.storage.user["user"] = asdict(user)
+                            if auth_session:
+                                app.storage.user["auth_session"] = auth_session
                             ui.navigate.to("/calendar")
                         except AuthenticationError as exc:
                             message.text = str(exc)

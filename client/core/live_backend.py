@@ -49,6 +49,8 @@ class LiveBackend(ClientBackend):
         self._original_groups = {}
         self._users: dict[str, Any] = {}
         self._access_tokens: dict[str, str] = {}
+        self._refresh_tokens: dict[str, str] = {}
+        self._auth_restore_locks: dict[str, asyncio.Lock] = {}
         self._crawl_locks: dict[str, asyncio.Lock] = {}
         self._disabled_sources: dict[str, set[str]] = {}
         self._personal_tasks_by_id: dict[str, dict[str, Any]] = {}
@@ -73,11 +75,12 @@ class LiveBackend(ClientBackend):
         from Database.auth import sign_in
 
         try:
-            access_token, backend_user = await asyncio.to_thread(
+            auth_result = await asyncio.to_thread(
                 sign_in, username.strip(), password
             )
         except (HTTPError, ValueError) as exc:
             raise AuthenticationError("Incorrect email or password") from exc
+        access_token, backend_user = auth_result
         if backend_user is None or backend_user.id is None:
             raise AuthenticationError("Incorrect email or password")
 
@@ -89,6 +92,9 @@ class LiveBackend(ClientBackend):
         )
         self._users[user.id] = backend_user
         self._access_tokens[user.id] = access_token
+        refresh_token = getattr(auth_result, "refresh_token", None)
+        if refresh_token:
+            self._refresh_tokens[user.id] = refresh_token
         return user
 
     async def register(self, username: str, password: str) -> ClientUser:
@@ -96,7 +102,7 @@ class LiveBackend(ClientBackend):
 
         clean_username = username.strip()
         try:
-            access_token, backend_user = await asyncio.to_thread(
+            auth_result = await asyncio.to_thread(
                 sign_up,
                 clean_username,
                 password,
@@ -108,6 +114,7 @@ class LiveBackend(ClientBackend):
         except (TypeError, ValueError) as exc:
             raise RegistrationError(str(exc)) from exc
 
+        access_token, backend_user = auth_result
         if backend_user.id is None:
             raise RegistrationError("The account was not created.")
         user = ClientUser(
@@ -118,7 +125,62 @@ class LiveBackend(ClientBackend):
         )
         self._users[user.id] = backend_user
         self._access_tokens[user.id] = access_token
+        refresh_token = getattr(auth_result, "refresh_token", None)
+        if refresh_token:
+            self._refresh_tokens[user.id] = refresh_token
         return user
+
+    def export_auth_session(self, user: ClientUser) -> str | None:
+        refresh_token = self._refresh_tokens.get(user.id)
+        if refresh_token is None:
+            return None
+        from Database import crypto
+
+        return crypto.encrypt(refresh_token)
+
+    async def restore_auth_session(
+        self, user: ClientUser, auth_session: str | None
+    ) -> bool:
+        if not auth_session:
+            return False
+
+        lock = self._auth_restore_locks.setdefault(user.id, asyncio.Lock())
+        async with lock:
+            from Database import crypto
+
+            refresh_token = crypto.decrypt(auth_session)
+            current_refresh_token = self._refresh_tokens.get(user.id)
+            if (
+                user.id in self._users
+                and self._access_tokens.get(user.id)
+                and current_refresh_token is not None
+                and current_refresh_token != refresh_token
+            ):
+                return True
+
+            from Database.auth import refresh_session
+
+            try:
+                auth_result = await asyncio.to_thread(
+                    refresh_session,
+                    refresh_token,
+                )
+            except HTTPError as error:
+                if error.response is not None and error.response.status_code in {
+                    400,
+                    401,
+                    403,
+                }:
+                    return False
+                raise
+
+            access_token, backend_user = auth_result
+            if str(backend_user.id) != user.id:
+                return False
+            self._users[user.id] = backend_user
+            self._access_tokens[user.id] = access_token
+            self._refresh_tokens[user.id] = auth_result.refresh_token
+            return True
 
     async def change_password(
         self, user: ClientUser, current_password: str, new_password: str
@@ -127,9 +189,10 @@ class LiveBackend(ClientBackend):
         from client.core.account_auth import update_password
 
         try:
-            access_token, verified_user = await asyncio.to_thread(
+            auth_result = await asyncio.to_thread(
                 sign_in, user.username, current_password
             )
+            access_token, verified_user = auth_result
             if verified_user is None or str(verified_user.id) != user.id:
                 return SyncResult(ok=False, message="Current password is incorrect")
             await asyncio.to_thread(update_password, access_token, new_password)
@@ -138,6 +201,9 @@ class LiveBackend(ClientBackend):
 
         self._users[user.id] = verified_user
         self._access_tokens[user.id] = access_token
+        refresh_token = getattr(auth_result, "refresh_token", None)
+        if refresh_token:
+            self._refresh_tokens[user.id] = refresh_token
         return SyncResult(ok=True, message="Password changed")
 
     async def get_tasks(self, user: ClientUser) -> list[Any]:
@@ -1104,6 +1170,8 @@ class LiveBackend(ClientBackend):
         super().logout(user)
         self._users.pop(user.id, None)
         self._access_tokens.pop(user.id, None)
+        self._refresh_tokens.pop(user.id, None)
+        self._auth_restore_locks.pop(user.id, None)
         self._session_pairing_codes = {
             code: pairing
             for code, pairing in self._session_pairing_codes.items()

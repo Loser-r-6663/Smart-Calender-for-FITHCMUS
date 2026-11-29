@@ -88,6 +88,21 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             return
 
         user = ClientUser(**stored_user)
+
+        async def restore_backend_auth() -> bool:
+            restored = await backend.restore_auth_session(
+                user,
+                app.storage.user.get("auth_session"),
+            )
+            auth_session = backend.export_auth_session(user)
+            if auth_session:
+                app.storage.user["auth_session"] = auth_session
+            return restored
+
+        if not await restore_backend_auth():
+            app.storage.user.clear()
+            ui.navigate.to("/login")
+            return
         controller = ClientController(backend, user)
         preparation_gate = controller.defer_preparation()
         refresh_body = None
@@ -119,6 +134,10 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             ui.navigate.to("/login")
 
         async def sync() -> None:
+            if not await restore_backend_auth():
+                app.storage.user.clear()
+                ui.navigate.to("/login")
+                return
             result = await backend.sync(user)
             await _refresh_data_and_schedule()
             _safe_notify(result.message, positive=result.ok)

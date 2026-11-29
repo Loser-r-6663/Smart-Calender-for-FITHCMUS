@@ -65,10 +65,14 @@ def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:
                         signup_button.props(add="loading disable")
                         try:
                             previous = app.storage.user.pop("user", None)
+                            app.storage.user.pop("auth_session", None)
                             if previous:
                                 backend.logout(ClientUser(**previous))
                             user = await backend.register(clean_username, password.value)
+                            auth_session = backend.export_auth_session(user)
                             app.storage.user["user"] = asdict(user)
+                            if auth_session:
+                                app.storage.user["auth_session"] = auth_session
                             password.value = ""
                             confirmation.value = ""
                             ui.navigate.to("/settings")

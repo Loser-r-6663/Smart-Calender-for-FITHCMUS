@@ -48,6 +48,16 @@ def task_load(groups, disabled, limit=None):
 class ClientBackend(ABC):
     """The only backend contract visible to the web client."""
 
+    def export_auth_session(self, user: ClientUser) -> str | None:
+        """Return opaque auth-session state for server-side user storage, if needed."""
+        return None
+
+    async def restore_auth_session(
+        self, user: ClientUser, auth_session: str | None
+    ) -> bool:
+        """Restore backend authentication state for a previously signed-in user."""
+        return True
+
     @abstractmethod
     async def login(self, username: str, password: str) -> ClientUser:
         raise NotImplementedError

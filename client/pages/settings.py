@@ -20,6 +20,21 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
             return
 
         user = ClientUser(**stored_user)
+
+        async def restore_backend_auth() -> bool:
+            restored = await backend.restore_auth_session(
+                user,
+                app.storage.user.get("auth_session"),
+            )
+            auth_session = backend.export_auth_session(user)
+            if auth_session:
+                app.storage.user["auth_session"] = auth_session
+            return restored
+
+        if not await restore_backend_auth():
+            app.storage.user.clear()
+            ui.navigate.to("/login")
+            return
         status = await backend.get_connection_status(user)
         disabled_sources = await backend.get_disabled_sources(user)
         ui.page_title("Settings · Smart Calendar")
@@ -36,6 +51,10 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
 
         async def sync() -> None:
             nonlocal status
+            if not await restore_backend_auth():
+                app.storage.user.clear()
+                ui.navigate.to("/login")
+                return
             result = await backend.sync(user)
             status = await backend.get_connection_status(user)
             try:
