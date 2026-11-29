@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: smart-calendar-client
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.web
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: CLIENT_MODE
+        value: live
+      - key: CLIENT_HOST
+        value: 0.0.0.0
+      - key: APP_ROLE
+        value: SERVER
+      - key: CLIENT_STORAGE_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLIC_KEY
+        sync: false
+      - key: SUPABASE_ENCRYPTION_KEY
+        sync: false

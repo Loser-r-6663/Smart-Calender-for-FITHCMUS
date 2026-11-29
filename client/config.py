@@ -25,7 +25,7 @@ class AppConfig:
         return cls(
             mode=mode,
             host=os.getenv("CLIENT_HOST", "127.0.0.1"),
-            port=int(os.getenv("CLIENT_PORT", "8080")),
+            port=int(os.getenv("PORT", os.getenv("CLIENT_PORT", "8080"))),
             storage_secret=os.getenv(
                 "CLIENT_STORAGE_SECRET", "local-development-secret"
             ),

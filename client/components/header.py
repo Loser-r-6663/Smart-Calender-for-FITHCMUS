@@ -33,7 +33,7 @@ def render_header(
             if mode == "mock":
                 ui.badge("MOCK").props("outline").classes("mock-badge")
             ui.button(
-                "Run personal crawl",
+                "Refresh tasks",
                 icon="sync",
                 on_click=on_sync,
             ).props(
