@@ -73,7 +73,7 @@ class ExtractedTask(BaseTask):
     source_url: str = Field(
         description="Đường link bài viết gốc hoặc link form đăng ký"
     )
-    source_platform: Literal["Portal", "Moodle", "Khoa Công nghệ thông tin", "Trường đại học Khoa học tự nhiên", "Phòng Công tác sinh viên", "VNUHCMUS", "Đoàn trường Khoa học tự nhiên", "Đoàn khoa - Liên chi hội khoa Môi trường", "Đoàn khoa - Liên chi hội khoa Hóa học", "Đoàn khoa - Liên chi hội khoa Sinh học", "Đoàn khoa - Liên chi hội khoa Địa chất", "Đoàn khoa - Liên chi hội khoa Vật lý", "Facebook Khoa Công nghệ thông tin"] = Field(
+    source_platform: Literal["Portal", "Moodle", "Khoa Công nghệ thông tin", "Trường đại học Khoa học tự nhiên", "Phòng Công tác sinh viên", "VNUHCMUS", "Đoàn trường Khoa học tự nhiên", "Đoàn khoa - Liên chi hội khoa Môi trường", "Đoàn khoa - Liên chi hội khoa Hóa học", "Đoàn khoa - Liên chi hội khoa Sinh học", "Đoàn khoa - Liên chi hội khoa Địa chất", "Đoàn khoa - Liên chi hội khoa Vật lý", "Facebook Khoa Công nghệ thông tin", "Đoàn khoa - Liên chi hội khoa Toán Tin"] = Field(
         description="Nền tảng nguồn"
     )
     updated_at: datetime = Field(
