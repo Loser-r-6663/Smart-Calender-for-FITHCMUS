@@ -23,6 +23,7 @@ VALID_PLATFORMS = {
     "Đoàn khoa - Liên chi hội khoa Sinh học",
     "Đoàn khoa - Liên chi hội khoa Địa chất",
     "Đoàn khoa - Liên chi hội khoa Vật lý",
+    "Đoàn khoa - Liên chi hội khoa Toán Tin",
     "Facebook Khoa Công nghệ thông tin",
     "Custom",
 }
@@ -126,6 +127,7 @@ class Task(BaseTask):
         "Đoàn khoa - Liên chi hội khoa Sinh học",
         "Đoàn khoa - Liên chi hội khoa Địa chất",
         "Đoàn khoa - Liên chi hội khoa Vật lý",
+        "Đoàn khoa - Liên chi hội khoa Toán Tin",
         "Facebook Khoa Công nghệ thông tin",
         "Custom",
     ] | None = None

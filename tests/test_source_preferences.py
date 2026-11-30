@@ -6,9 +6,10 @@ from client.core.source_preferences import ALL_SOURCE_NAMES
 
 
 def test_registry_contains_every_crawler_source() -> None:
-    assert len(ALL_SOURCE_NAMES) == 13
+    assert len(ALL_SOURCE_NAMES) == 14
     assert "Portal" in ALL_SOURCE_NAMES
     assert "Moodle" in ALL_SOURCE_NAMES
+    assert "Đoàn khoa - Liên chi hội khoa Toán Tin" in ALL_SOURCE_NAMES
     assert "Facebook Khoa Công nghệ thông tin" in ALL_SOURCE_NAMES
 
 
