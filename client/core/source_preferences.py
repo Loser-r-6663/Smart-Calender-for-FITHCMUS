@@ -85,6 +85,11 @@ SOURCE_GROUPS: tuple[tuple[str, tuple[CrawlerSource, ...]], ...] = (
                 "https://www.facebook.com/doanhoikhoavatly",
             ),
             CrawlerSource(
+                "Đoàn khoa - Liên chi hội khoa Toán Tin",
+                "Mathematics and Informatics student union",
+                "https://www.facebook.com/DK.LCH.ToanTinHoc.HCMUS",
+            ),
+            CrawlerSource(
                 "Facebook Khoa Công nghệ thông tin",
                 "Faculty Facebook page",
                 "https://www.facebook.com/fit.hcmus.hoatdong",

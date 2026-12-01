@@ -57,6 +57,7 @@ create table public.tasks (
         'Đoàn khoa - Liên chi hội khoa Sinh học'::text,
         'Đoàn khoa - Liên chi hội khoa Địa chất'::text,
         'Đoàn khoa - Liên chi hội khoa Vật lý'::text,
+        'Đoàn khoa - Liên chi hội khoa Toán Tin'::text,
         'Facebook Khoa Công nghệ thông tin'::text
       ]
     )

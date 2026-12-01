@@ -1,15 +1,38 @@
 import asyncio
+from datetime import datetime
 
+from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from DataProcessor.Standardization.Task import Task
 from client.core.mock_backend import MockBackend
 from client.core.models import ClientUser
 from client.core.source_preferences import ALL_SOURCE_NAMES
 
 
 def test_registry_contains_every_crawler_source() -> None:
-    assert len(ALL_SOURCE_NAMES) == 13
+    assert len(ALL_SOURCE_NAMES) == 14
     assert "Portal" in ALL_SOURCE_NAMES
     assert "Moodle" in ALL_SOURCE_NAMES
+    assert "Đoàn khoa - Liên chi hội khoa Toán Tin" in ALL_SOURCE_NAMES
     assert "Facebook Khoa Công nghệ thông tin" in ALL_SOURCE_NAMES
+
+
+def test_toan_tin_source_is_valid_for_extracted_and_scheduled_tasks() -> None:
+    source_platform = "Đoàn khoa - Liên chi hội khoa Toán Tin"
+    extracted = ExtractedTask(
+        title="Thông báo Toán Tin",
+        type="announcement",
+        source_url="https://example.invalid",
+        source_platform=source_platform,
+        updated_at=datetime(2026, 1, 1),
+    )
+    scheduled = Task(
+        title=extracted.title,
+        type=extracted.type,
+        source_url=extracted.source_url,
+        source_platform=source_platform,
+    )
+
+    assert extracted.source_platform == scheduled.source_platform == source_platform
 
 
 def test_every_crawler_source_has_an_external_url() -> None:
