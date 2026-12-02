@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from nicegui import app, ui
 
 from client.components.header import render_header
 from client.config import AppConfig
-from client.core.backend import ClientBackend
+from client.core.backend import ClientBackend, SessionExpiredError
 from client.core.models import ClientUser
 from client.core.source_preferences import SOURCE_GROUPS
 from client.theme import apply_theme
@@ -39,29 +41,36 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
         disabled_sources = await backend.get_disabled_sources(user)
         ui.page_title("Settings · Smart Calendar")
 
+        last_refreshed = status.last_sync
+
         def last_updated_text() -> str:
-            if status.last_sync is None:
+            if last_refreshed is None:
                 return "Not refreshed in this session"
-            return f"Last updated {status.last_sync.astimezone():%d %b %Y, %H:%M}"
+            return f"Last refreshed {last_refreshed.astimezone():%d %b %Y, %H:%M}"
 
         def logout() -> None:
             backend.logout(user)
             app.storage.user.clear()
             ui.navigate.to("/login")
 
-        async def sync() -> None:
-            nonlocal status
+        async def refresh_tasks() -> None:
+            nonlocal last_refreshed
             if not await restore_backend_auth():
                 app.storage.user.clear()
                 ui.navigate.to("/login")
                 return
-            result = await backend.sync(user)
-            status = await backend.get_connection_status(user)
+            try:
+                await backend.load_tasks(user)
+            except SessionExpiredError:
+                app.storage.user.clear()
+                ui.navigate.to("/login")
+                return
+            last_refreshed = datetime.now().astimezone()
             try:
                 last_updated_label.set_text(last_updated_text())
                 ui.notify(
-                    result.message,
-                    type="positive" if result.ok else "negative",
+                    "Tasks refreshed from the database.",
+                    type="positive",
                     position="bottom-right",
                 )
             except RuntimeError:
@@ -71,7 +80,7 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
             user,
             active="settings",
             mode=config.mode,
-            on_sync=sync,
+            on_refresh=refresh_tasks,
             on_logout=logout,
         )
 
@@ -563,18 +572,6 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 with ui.element("article").classes("data-card"):
                     with ui.column().classes("gap-0"):
                         ui.label("Calendar data").classes("connection-name")
-                        ui.label(
-                            "Run your personal crawler and reload calendar data."
-                            if config.mode == "live"
-                            else "Simulate your personal crawler and reload calendar data."
-                        ).classes("connection-copy")
                         last_updated_label = ui.label(last_updated_text()).classes(
                             "last-updated"
                         )
-                    ui.button(
-                        "Run personal crawl",
-                        icon="sync",
-                        on_click=sync,
-                    ).props("unelevated no-caps color=positive").classes(
-                        "refresh-button"
-                    )

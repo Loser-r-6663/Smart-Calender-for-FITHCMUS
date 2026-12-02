@@ -12,7 +12,7 @@ def render_header(
     *,
     active: str,
     mode: str,
-    on_sync: Callable,
+    on_refresh: Callable,
     on_logout: Callable,
 ) -> None:
     with ui.header().classes("app-header"):
@@ -35,7 +35,7 @@ def render_header(
             ui.button(
                 "Refresh tasks",
                 icon="sync",
-                on_click=on_sync,
+                on_click=on_refresh,
             ).props(
                 "flat no-caps"
             ).classes("sync-button")

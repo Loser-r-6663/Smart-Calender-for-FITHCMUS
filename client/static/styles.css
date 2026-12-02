@@ -234,8 +234,6 @@ body { margin: 0; }
 .credential-dialog { gap: 16px; max-width: 440px; padding: 24px; width: min(440px, calc(100vw - 32px)); }
 .credential-title { font-size: 1.45rem; }
 .credential-note { line-height: 1.45; margin-bottom: 4px; }
-.data-card { justify-content: space-between; }
-.refresh-button { background: var(--positive) !important; color: white !important; }
 .last-updated { color: var(--ink-soft); font-size: 0.72rem; margin-top: 5px; }
 .source-section-heading { gap: 18px; margin-bottom: 12px; }
 .source-title { margin-bottom: 1px; }

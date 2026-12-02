@@ -133,14 +133,18 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             app.storage.user.clear()
             ui.navigate.to("/login")
 
-        async def sync() -> None:
+        async def refresh_tasks() -> None:
             if not await restore_backend_auth():
                 app.storage.user.clear()
                 ui.navigate.to("/login")
                 return
-            result = await backend.sync(user)
             await _refresh_data_and_schedule()
-            _safe_notify(result.message, positive=result.ok)
+            _safe_notify(
+                "Tasks refreshed from the database."
+                if controller.state.error is None
+                else "Could not refresh tasks from the database.",
+                positive=controller.state.error is None,
+            )
 
         def select_date(selected: date) -> None:
             controller.select_date(selected)
@@ -234,7 +238,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             user,
             active="calendar",
             mode=config.mode,
-            on_sync=sync,
+            on_refresh=refresh_tasks,
             on_logout=logout,
         )
 
