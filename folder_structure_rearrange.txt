@@ -66,7 +66,7 @@ Project_SmartCalendar/
         └── users.sql
     ├── auth.py
     ├── crypto.py
-    ├── task_sync.py
+    └── task_sync.py
 ├── DataProcessor/
     ├── Crawler/
         ├── BaseCrawler/
@@ -147,6 +147,20 @@ Project_SmartCalendar/
 ├── .nicegui/
 ├── .venv/
 ├── Database/
+    ├── Repository/
+        ├── base.py
+        ├── custom_task_migration.sql
+        ├── local_task_repository.py
+        ├── task_repository.py
+        ├── tasks.sql
+        ├── user_repository.py
+        ├── user_task_repository.py
+        ├── user_task_state_repository.py
+        ├── user_task.sql
+        └── users.sql
+    ├── auth.py
+    ├── crypto.py
+    └── task_sync.py
 ├── ScrapingServer/
     ├── Crawler/
         ├── BaseCrawler/
