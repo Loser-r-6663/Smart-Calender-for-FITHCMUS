@@ -1,0 +1,274 @@
+############################# BEFORE REARRANGED #############################
+
+Project_SmartCalendar/
+├── academic_search/
+    ├── __init__.py
+    ├── loader.py
+    ├── matcher.py
+    ├── records.py
+    └── semantic.py
+├── Backend/ (xóa thư mục này vì không còn tác dụng)
+├── browser-extension/
+    └── moodle-session/
+        ├── manifest.json
+        ├── popup.css
+        ├── popup.html
+        └── popup.js
+├── client/
+    ├── components/
+        ├── __init__.py
+        ├── agenda.py
+        ├── auth_intro.py
+        ├── calendar.py
+        ├── filters.py
+        ├── header.py
+        ├── schedule_view.py
+        ├── search_details.py
+        └── task_panel.py
+    ├── core/
+        ├── __init__.py
+        ├── account_auth.py
+        ├── backend.py
+        ├── controller.py
+        ├── live_backend.py
+        ├── mock_backend.py
+        ├── models.py
+        ├── moodle_extension.py
+        ├── moodle_ical.py
+        ├── personal_crawl.py
+        ├── schedule_service.py
+        └── source_preferences.py
+    ├── fixtures/
+        └── tasks.json
+    ├── pages/
+        ├── __init__.py
+        ├── calendar.py
+        ├── login.py
+        ├── settings.py
+        └── signup.py
+    ├── static/
+        └── styles.css
+    ├── __init__.py
+    ├── config.py
+    ├── main.py
+    └── theme.py
+├── Database/
+    ├── Repository/
+        ├── base.py
+        ├── custom_task_migration.sql
+        ├── local_task_repository.py
+        ├── task_repository.py
+        ├── tasks.sql
+        ├── user_repository.py
+        ├── user_task_repository.py
+        ├── user_task_state_repository.py
+        ├── user_task.sql
+        └── users.sql
+    ├── auth.py
+    ├── crypto.py
+    ├── task_sync.py
+├── DataProcessor/
+    ├── Crawler/
+        ├── BaseCrawler/
+            ├── BaseCrawler.py
+            ├── BeautifulSoupCrawler.py
+            └── PlaywrightCrawler.py
+        ├── History/
+            └── ...
+        ├── State/
+            └── ...
+        ├── FBCrawlerBase.py
+        ├── FBCrawlers.py
+        ├── FITCrawler.py
+        ├── HCMUSCrawler.py
+        ├── MoodleCrawler.py
+        ├── OSACrawler.py
+        └── PortalCrawler.py
+    ├── Parser/
+        ├── Parser.py
+        └── prompt.txt
+    ├── Standardization/
+        ├── BaseTask.py
+        ├── ExtractedTask.py
+        ├── RawTask.py
+        ├── Task.py
+        └── User.py
+    ├── utils/
+        └── apify_storage.py
+    ├── TaskCreator.py
+    └── Validator.py
+├── fixtures/
+    ├── search_demo/
+        ├── __init__.py
+        ├── app.py
+        ├── tasks.json
+        └── VERIFICATION.md
+    └── search_semantic/
+        ├── cases.json
+        ├── corpus.json
+        ├── frozen_inputs.json
+        ├── hybrid_integrated_report.json
+        ├── keyword_baseline.json
+        ├── preparation_benchmark.py
+        ├── preparation_integrated.json
+        ├── README.md
+        ├── run_hybrid.py
+        ├── run_keyword.py
+        └── setup_model.py
+├── Scheduler/
+    └── scheduler.py
+├── tests/
+    └── ... (chứa các file test)
+├── .dockerignore
+├── .env
+├── .env.example
+├── .gitignore
+├── CLIENT_GUIDE.md
+├── Dockerfile
+├── Dockerfile.web
+├── LICENSE
+├── ProjectDiagram.png
+├── PUBLIC_CRAWLER_GUIDE.md
+├── pytest.ini
+├── README.md
+├── render.yaml
+├── requirements-mockweb.txt
+├── requirements-semantic.txt
+├── requirements-web.txt
+├── requirements.txt
+├── SERVER_GUIDE.md
+├── server.py
+└── user.py
+
+############################# AFTER REARRANGED #############################
+
+Project_SmartCalendar/
+├── .actor/
+├── .nicegui/
+├── .venv/
+├── Database/
+├── ScrapingServer/
+    ├── Crawler/
+        ├── BaseCrawler/
+            ├── BaseCrawler.py
+            ├── BeautifulSoupCrawler.py
+            └── PlaywrightCrawler.py
+        ├── History/
+            └── ...
+        ├── State/
+            └── ...
+        ├── FBCrawlerBase.py
+        ├── FBCrawlers.py
+        ├── FITCrawler.py
+        ├── HCMUSCrawler.py
+        ├── MoodleCrawler.py
+        ├── OSACrawler.py
+        └── PortalCrawler.py
+    ├── Parser/
+        ├── Parser.py
+        └── prompt.txt
+    ├── Standardization/
+        ├── BaseTask.py
+        ├── ExtractedTask.py
+        ├── RawTask.py
+        ├── Task.py
+        └── User.py
+    ├── utils/
+        └── apify_storage.py
+    ├── TaskCreator.py
+    ├── Validator.py
+    ├── server.py (tệp ở cấp con thư mục đồ án ban đầu)
+    └── PUBLIC_CRAWLER_GUIDE.md (là tệp ở cấp con thư mục đồ án ban đầu)
+├── WebServer/
+    ├── Searcher
+        ├── academic_search/
+            ├── __init__.py
+            ├── loader.py
+            ├── matcher.py
+            ├── records.py
+            └── semantic.py
+        ├── fixtures/ (là thư mục fixtures cấp con thư mục đồ án ban đầu)
+            ├── search_demo/
+                ├── __init__.py
+                ├── app.py
+                ├── tasks.json
+                └── VERIFICATION.md
+            └── search_semantic/
+                ├── cases.json
+                ├── corpus.json
+                ├── frozen_inputs.json
+                ├── hybrid_integrated_report.json
+                ├── keyword_baseline.json
+                ├── preparation_benchmark.py
+                ├── preparation_integrated.json
+                ├── README.md
+                ├── run_hybrid.py
+                ├── run_keyword.py
+                └── setup_model.py
+        └── pytest.ini
+    ├── Scheduler
+        └── scheduler.py
+    ├── browser-extension/
+        └── moodle-session/
+            ├── manifest.json
+            ├── popup.css
+            ├── popup.html
+            └── popup.js
+    ├── Website
+        ├── components/
+            ├── __init__.py
+            ├── agenda.py
+            ├── auth_intro.py
+            ├── calendar.py
+            ├── filters.py
+            ├── header.py
+            ├── schedule_view.py
+            ├── search_details.py
+            └── task_panel.py
+        ├── core/
+            ├── __init__.py
+            ├── account_auth.py
+            ├── backend.py
+            ├── controller.py
+            ├── live_backend.py
+            ├── mock_backend.py
+            ├── models.py
+            ├── moodle_extension.py
+            ├── moodle_ical.py
+            ├── personal_crawl.py
+            ├── schedule_service.py
+            └── source_preferences.py
+        ├── fixtures/
+            └── tasks.json
+        ├── pages/
+            ├── __init__.py
+            ├── calendar.py
+            ├── login.py
+            ├── settings.py
+            └── signup.py
+        ├── static/
+            └── styles.css
+        ├── __init__.py
+        ├── config.py
+        └── theme.py
+    └── WEB_SERVER_GUIDE.md (là SERVER_GUI.md cấp con thư mục đồ án ban đầu)
+├── User/
+    ├── scraping_server_user.py (là user.py ở cấp con thư mục đồ án ban đầu)
+    ├── SCRAPING_SERVER_GUIDE.md (là tệp CLIENT_GUIDE.md ban đầu)
+    └── web_server_user.py (là main.py cấp con thư mục client ban đầu)
+├── Test/
+    └── ... (bỏ các file test vào)
+├── render.yaml
+├── requirements-mockweb.txt
+├── requirements-semantic.txt
+├── requirements-web.txt
+├── requirements.txt
+├── .env
+├── .env.example
+├── .gitignore
+├── ProjectDiagram.png
+├── .dockerignore
+├── Dockerfile
+├── Dockerfile.web
+├── LICENSE
+└── README.md
