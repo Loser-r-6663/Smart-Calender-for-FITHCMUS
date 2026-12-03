@@ -5,14 +5,18 @@ from pathlib import Path
 
 from nicegui import ui
 
-from client.config import AppConfig
-from client.core.live_backend import LiveBackend
-from client.core.mock_backend import MockBackend
-from client.core.moodle_extension import register_moodle_session_api
-from client.pages.calendar import register_calendar_page
-from client.pages.login import register_login_page
-from client.pages.settings import register_settings_page
-from client.pages.signup import register_signup_page
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.live_backend import LiveBackend
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.moodle_extension import register_moodle_session_api
+from WebServer.Website.pages.calendar import register_calendar_page
+from WebServer.Website.pages.login import register_login_page
+from WebServer.Website.pages.settings import register_settings_page
+from WebServer.Website.pages.signup import register_signup_page
 
 
 def create_app() -> AppConfig:
@@ -21,7 +25,7 @@ def create_app() -> AppConfig:
     if config.mode == "live":
         register_moodle_session_api(backend)
 
-    css_path = Path(__file__).parent / "static" / "styles.css"
+    css_path = Path(__file__).parent.parent / "WebServer" / "Website" / "static" / "styles.css"
     ui.add_css(css_path, shared=True)
 
     register_login_page(backend, config)

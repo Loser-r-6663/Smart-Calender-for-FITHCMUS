@@ -201,7 +201,7 @@ Project_SmartCalendar/
             ├── matcher.py
             ├── records.py
             └── semantic.py
-        ├── fixtures/ (là thư mục fixtures cấp con thư mục đồ án ban đầu)
+        └── fixtures/ (là thư mục fixtures cấp con thư mục đồ án ban đầu)
             ├── search_demo/
                 ├── __init__.py
                 ├── app.py
@@ -219,7 +219,6 @@ Project_SmartCalendar/
                 ├── run_hybrid.py
                 ├── run_keyword.py
                 └── setup_model.py
-        └── pytest.ini
     ├── Scheduler
         └── scheduler.py
     ├── browser-extension/
@@ -273,6 +272,7 @@ Project_SmartCalendar/
 ├── Test/
     └── ... (bỏ các file test vào)
 ├── render.yaml
+├── pytest.ini
 ├── requirements-mockweb.txt
 ├── requirements-semantic.txt
 ├── requirements-web.txt

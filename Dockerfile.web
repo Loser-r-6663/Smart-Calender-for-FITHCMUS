@@ -11,15 +11,15 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 RUN playwright install --with-deps chromium
 
-COPY DataProcessor ./DataProcessor
+COPY ScrapingServer ./ScrapingServer
 COPY Database ./Database
-COPY Scheduler ./Scheduler
-COPY academic_search ./academic_search
-COPY browser-extension ./browser-extension
-COPY client ./client
-COPY fixtures/search_semantic/setup_model.py ./fixtures/search_semantic/setup_model.py
+COPY WebServer/Scheduler .WebServer/Scheduler
+COPY WebServer/Searcher/academic_search ./WebServer/Searcher/academic_search
+COPY WebServer/browser-extension ./WebServer/browser-extension
+COPY WebServer/Website ./WebServer/Website
+COPY WebServer/Searcher/fixtures/search_semantic/setup_model.py ./WebServer/Searcher/fixtures/search_semantic/setup_model.py
 
-RUN python -m fixtures.search_semantic.setup_model /app/models/multilingual-e5-small
+RUN python -m WebServer.Searcher.fixtures.search_semantic.setup_model /app/models/multilingual-e5-small
 
 ENV CLIENT_MODE=live \
     CLIENT_HOST=0.0.0.0 \
@@ -30,4 +30,4 @@ ENV CLIENT_MODE=live \
 
 EXPOSE 8080
 
-CMD ["python", "-m", "client.main"]
+CMD ["python", "-m", "User.web_server_user"]

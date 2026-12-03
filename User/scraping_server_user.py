@@ -1,13 +1,20 @@
 import json
 import traceback
 
-from DataProcessor.Standardization.User import User
-from DataProcessor.Standardization.Task import Task
+from pathlib import Path
+import sys
 
-from DataProcessor.Crawler.PortalCrawler import PortalCrawler
-from DataProcessor.Crawler.MoodleCrawler import MoodleCrawler
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-from DataProcessor.Validator import Validator
+from ScrapingServer.Standardization.User import User
+from ScrapingServer.Standardization.Task import Task
+
+from ScrapingServer.Crawler.PortalCrawler import PortalCrawler
+from ScrapingServer.Crawler.MoodleCrawler import MoodleCrawler
+
+from ScrapingServer.Validator import Validator
 
 from Database.auth import sign_in, sign_up
 from Database.Repository.user_repository import UserRepository
@@ -15,7 +22,7 @@ from Database.Repository.task_repository import TaskRepository
 from Database.Repository.user_task_repository import UserTaskRepository
 from Database.Repository.user_task_state_repository import UserTaskStateRepository
 
-from Scheduler.scheduler import BranchAndBoundScheduler
+from WebServer.Scheduler.scheduler import BranchAndBoundScheduler
 
 
 class UserManager:

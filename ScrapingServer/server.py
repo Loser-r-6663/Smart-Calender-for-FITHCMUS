@@ -2,14 +2,21 @@ import os
 import asyncio
 from apify import Actor
 
+from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from Database.Repository.user_repository import UserRepository
 from Database.Repository.task_repository import TaskRepository
 from Database.Repository.user_task_repository import UserTaskRepository
 
-from DataProcessor.Standardization.User import User
-from DataProcessor.TaskCreator import TaskCreator
-from DataProcessor.Validator import Validator
-from DataProcessor.utils.apify_storage import *
+from ScrapingServer.Standardization.User import User
+from ScrapingServer.TaskCreator import TaskCreator
+from ScrapingServer.Validator import Validator
+from ScrapingServer.utils.apify_storage import set_main_loop
 
 APP_ROLE = os.environ.get("APP_ROLE")
 SUPABASE_SECRET_KEY = os.environ.get("SUPABASE_SECRET_KEY")
