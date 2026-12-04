@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from urllib.parse import urlsplit
-from client.components.filters import VN_TZ, WEEKDAYS
+from WebServer.Website.components.filters import VN_TZ, WEEKDAYS
 
 from nicegui import ui
 
-from client.core.controller import ClientController
+from WebServer.Website.core.controller import ClientController
 
 
 STATUS_LABELS = {

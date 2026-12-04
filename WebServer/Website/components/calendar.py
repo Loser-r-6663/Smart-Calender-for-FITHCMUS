@@ -6,7 +6,7 @@ from datetime import date
 
 from nicegui import ui
 
-from client.core.controller import ClientController
+from WebServer.Website.core.controller import ClientController
 
 
 WEEKDAY_LABELS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")

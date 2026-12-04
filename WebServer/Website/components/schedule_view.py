@@ -6,8 +6,8 @@ from typing import Any
 
 from nicegui import ui
 
-from client.core.controller import ClientController
-from client.core.models import CalendarItem, ScheduleProposal
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.models import CalendarItem, ScheduleProposal
 
 
 ARTICLE_LABELS = (

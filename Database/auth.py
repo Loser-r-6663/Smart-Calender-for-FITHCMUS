@@ -5,7 +5,7 @@ from typing import Any
 import requests
 from dotenv import load_dotenv
 
-from DataProcessor.Standardization.User import User
+from ScrapingServer.Standardization.User import User
 from Database.Repository.user_repository import UserRepository
 
 load_dotenv()

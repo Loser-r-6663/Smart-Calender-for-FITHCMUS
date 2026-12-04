@@ -1,11 +1,17 @@
 import asyncio
 from datetime import datetime
+import sys
+from pathlib import Path
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
-from DataProcessor.Standardization.Task import Task
-from client.core.mock_backend import MockBackend
-from client.core.models import ClientUser
-from client.core.source_preferences import ALL_SOURCE_NAMES
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.Task import Task
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import ClientUser
+from WebServer.Website.core.source_preferences import ALL_SOURCE_NAMES
 
 
 def test_registry_contains_every_crawler_source() -> None:
@@ -36,7 +42,7 @@ def test_toan_tin_source_is_valid_for_extracted_and_scheduled_tasks() -> None:
 
 
 def test_every_crawler_source_has_an_external_url() -> None:
-    from client.core.source_preferences import SOURCE_GROUPS
+    from WebServer.Website.core.source_preferences import SOURCE_GROUPS
 
     sources = [source for _, group in SOURCE_GROUPS for source in group]
     assert all(source.url.startswith("https://") for source in sources)

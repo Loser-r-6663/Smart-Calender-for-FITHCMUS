@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from nicegui import ui
 
-from client.core.models import ClientUser
+from WebServer.Website.core.models import ClientUser
 
 
 def render_header(

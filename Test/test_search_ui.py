@@ -2,7 +2,14 @@
 import re
 import pytest
 from playwright.sync_api import expect, sync_playwright
-from search_ui_support import (
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from Test.search_ui_support import (
     APP, PUBLIC, PERSONAL, SEVEN, NOTICE, OFF_MONTH, WEEKLY,
     fictional_tasks, serve_ui, page, ui_server, ordered_keys, assert_keys,
     choose, close_search, open_search, submit, close_details, badge_style,
@@ -13,7 +20,7 @@ pytestmark = pytest.mark.search_browser
 
 def test_documented_demo_exact_points_course_week_and_source(tmp_path, monkeypatch):
     monkeypatch.delenv('SEARCH_SEMANTIC_MODEL', raising=False)
-    with serve_ui(tmp_path, module='fixtures.search_demo.app') as url, sync_playwright() as pw:
+    with serve_ui(tmp_path, module='WebServer.Searcher.fixtures.search_demo.app') as url, sync_playwright() as pw:
         browser = pw.chromium.launch(channel='msedge', headless=True)
         try:
             context = browser.new_context(viewport={'width': 1280, 'height': 900})

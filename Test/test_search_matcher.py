@@ -6,8 +6,14 @@ from datetime import date, datetime
 import unicodedata
 import unittest
 from unittest.mock import patch
+import sys
+from pathlib import Path
 
-from academic_search import SearchFilterError, SearchSnapshot, map_task, search_records
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import SearchFilterError, SearchSnapshot, map_task, search_records
 from test_search_records import task
 
 
@@ -241,7 +247,7 @@ class SearchMatcherTests(unittest.TestCase):
             "latest_deadline": [key(3), key(1, "personal"), key(1), key(2), key(4), key(5)],
             "title": [key(5), key(3), key(1, "personal"), key(1), key(2), key(4)],
         }
-        with patch("academic_search.loader.load_snapshot", side_effect=AssertionError("Unexpected fetch")):
+        with patch("WebServer.Searcher.academic_search.loader.load_snapshot", side_effect=AssertionError("Unexpected fetch")):
             for sort, ordered in expected.items():
                 with self.subTest(sort=sort):
                     result = search_records(snapshot.records, "topic", sort=sort)

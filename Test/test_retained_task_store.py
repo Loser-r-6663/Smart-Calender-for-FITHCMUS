@@ -5,11 +5,17 @@ import sqlite3
 from datetime import date
 
 import pytest
+from pathlib import Path
+import sys
 
-from DataProcessor.Standardization.Task import Task
-from DataProcessor.Standardization.BaseTask import DateDayTime
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.Task import Task
+from ScrapingServer.Standardization.BaseTask import DateDayTime
 from Database.Repository.local_task_repository import LocalTaskRepository
-from client.core.controller import TaskMapper
+from WebServer.Website.core.controller import TaskMapper
 from test_search_records import task
 
 OWNER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"

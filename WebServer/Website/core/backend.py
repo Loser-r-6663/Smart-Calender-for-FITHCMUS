@@ -5,9 +5,9 @@ from datetime import date
 from typing import Any
 from dataclasses import dataclass
 from weakref import WeakSet
-from academic_search import SearchSnapshot, map_task
+from WebServer.Searcher.academic_search import SearchSnapshot, map_task
 
-from client.core.models import (
+from WebServer.Website.core.models import (
     ClientUser,
     ConnectionStatus,
     ScheduleViewData,

@@ -1,14 +1,19 @@
 from __future__ import annotations
+from pathlib import Path
 
 import json
 import sys
 from contextlib import contextmanager
 from types import ModuleType
 
-from DataProcessor.Crawler.MoodleCrawler import MoodleCrawler
-from DataProcessor.Crawler.PortalCrawler import PortalCrawler
-from DataProcessor.Standardization.User import User
-from client.core.personal_crawl import capture_moodle_session, run_personal_crawl
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Crawler.MoodleCrawler import MoodleCrawler
+from ScrapingServer.Crawler.PortalCrawler import PortalCrawler
+from ScrapingServer.Standardization.User import User
+from WebServer.Website.core.personal_crawl import capture_moodle_session, run_personal_crawl
 
 
 def test_personal_crawl_uses_and_updates_the_current_users_session(
@@ -63,9 +68,9 @@ def test_personal_crawl_uses_and_updates_the_current_users_session(
         def update_user(self, user):
             updated_users.append(user)
 
-    task_creator_module = ModuleType("DataProcessor.TaskCreator")
+    task_creator_module = ModuleType("ScrapingServer.TaskCreator")
     task_creator_module.TaskCreator = FakeTaskCreator
-    monkeypatch.setitem(sys.modules, "DataProcessor.TaskCreator", task_creator_module)
+    monkeypatch.setitem(sys.modules, "ScrapingServer.TaskCreator", task_creator_module)
     monkeypatch.setattr(
         "Database.Repository.user_task_repository.UserTaskRepository",
         FakeUserTaskRepository,
@@ -110,7 +115,7 @@ def test_capture_moodle_session_returns_state_from_interactive_auth(
             self.state = {"cookies": [{"name": "moodle-session"}]}
 
     monkeypatch.setattr(
-        "DataProcessor.Crawler.MoodleCrawler.MoodleCrawler",
+        "ScrapingServer.Crawler.MoodleCrawler.MoodleCrawler",
         FakeMoodleCrawler,
     )
     user = User(id="user-123", username="student@example.com")
@@ -124,7 +129,7 @@ def test_capture_moodle_session_returns_state_from_interactive_auth(
 
 def test_portal_login_captures_session_when_none_existed(monkeypatch, tmp_path) -> None:
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr('DataProcessor.Crawler.PortalCrawler.APP_ROLE', 'CLIENT')
+    monkeypatch.setattr('ScrapingServer.Crawler.PortalCrawler.APP_ROLE', 'CLIENT')
     class FakeLocator:
         def fill(self, value) -> None:
             pass

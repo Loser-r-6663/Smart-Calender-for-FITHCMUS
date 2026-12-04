@@ -4,8 +4,14 @@ import unittest
 from unittest.mock import Mock, patch
 
 import requests
+import sys
+from pathlib import Path
 
-from academic_search import SearchAuthenticationError, SearchLoadError, load_snapshot
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import SearchAuthenticationError, SearchLoadError, load_snapshot
 from test_search_records import SHARED_ID, task
 
 import pytest

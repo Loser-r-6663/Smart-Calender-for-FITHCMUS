@@ -5,13 +5,19 @@ from datetime import date, datetime, time
 
 import pytest
 from pydantic import ValidationError
+from pathlib import Path
+import sys
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask, VN_TZ
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask, VN_TZ
 from Database.Repository.user_task_repository import UserTaskRepository
-from client.core.controller import TaskMapper
-from client.core.live_backend import LiveBackend
-from client.core.mock_backend import MockBackend
-from client.core.models import ClientUser, TaskDraft
+from WebServer.Website.core.controller import TaskMapper
+from WebServer.Website.core.live_backend import LiveBackend
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import ClientUser, TaskDraft
 
 
 def test_live_backend_saves_custom_task_for_signed_in_user(monkeypatch) -> None:

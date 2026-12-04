@@ -4,11 +4,11 @@ from dataclasses import asdict
 
 from nicegui import app, ui
 
-from client.components.auth_intro import render_auth_intro
-from client.config import AppConfig
-from client.core.backend import ClientBackend, RegistrationError
-from client.core.models import ClientUser
-from client.theme import apply_theme
+from WebServer.Website.components.auth_intro import render_auth_intro
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.backend import ClientBackend, RegistrationError
+from WebServer.Website.core.models import ClientUser
+from WebServer.Website.theme import apply_theme
 
 
 def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:

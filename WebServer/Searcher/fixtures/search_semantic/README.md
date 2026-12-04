@@ -16,7 +16,7 @@ Remove-Item Env:SEARCH_SEMANTIC_MODEL -ErrorAction SilentlyContinue
 .\.venv\Scripts\python.exe -B -X utf8 -m fixtures.search_semantic.run_keyword --check
 ```
 
-The single fictional demo is `python -m fixtures.search_demo.app`; follow the
+The single fictional demo is `python -m WebServer.Searcher.fixtures.search_demo.app`; follow the
 Vietnamese steps in [CLIENT_GUIDE.md](../../CLIENT_GUIDE.md#7-demo-search-trên-bản-tích-hợp).
 The actual browser journeys are `python -m pytest -q -m search_browser`.
 See [verification and coverage](../search_demo/VERIFICATION.md) for ownership,

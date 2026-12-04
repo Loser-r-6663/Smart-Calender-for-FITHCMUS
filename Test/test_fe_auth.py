@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import asyncio
-
+import sys
+from pathlib import Path
 import pytest
 
-from client.core.backend import RegistrationError
-from client.core.mock_backend import MockBackend
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Website.core.backend import RegistrationError
+from WebServer.Website.core.mock_backend import MockBackend
 
 
 def test_registered_mock_user_can_sign_in() -> None:

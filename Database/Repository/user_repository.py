@@ -1,6 +1,6 @@
 ﻿import requests
 
-from DataProcessor.Standardization.User import User
+from ScrapingServer.Standardization.User import User
 from Database.Repository.base import BaseSupabaseClient
 from Database import crypto
 

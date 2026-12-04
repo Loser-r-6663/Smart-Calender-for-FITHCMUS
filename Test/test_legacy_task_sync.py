@@ -2,6 +2,13 @@
 from datetime import datetime
 from unittest.mock import Mock
 import pytest
+from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 from Database.Repository.local_task_repository import LocalTaskRepository
 from Database.Repository.user_task_repository import UserTaskRepository
 from Database.task_sync import sync_owner_tasks

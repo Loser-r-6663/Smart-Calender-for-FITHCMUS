@@ -4,10 +4,16 @@ from dataclasses import replace
 from datetime import timedelta
 
 import pytest
+import sys
+from pathlib import Path
 
-from academic_search.matcher import search_records
-from academic_search.semantic import HybridSearch
-from fixtures.search_semantic.run_keyword import evaluate, load_inputs, visible_records
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search.matcher import search_records
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+from WebServer.Searcher.fixtures.search_semantic.run_keyword import evaluate, load_inputs, visible_records
 
 
 pytestmark = pytest.mark.search_core

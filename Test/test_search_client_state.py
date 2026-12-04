@@ -3,15 +3,20 @@
 import asyncio
 from datetime import date
 from unittest.mock import AsyncMock
-
 import pytest
 import requests
+import sys
+from pathlib import Path
 
-from client.core.backend import SessionExpiredError, task_load
-from client.core.controller import ClientController
-from client.core.live_backend import LiveBackend
-from client.core.mock_backend import MockBackend
-from client.core.models import ClientUser
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Website.core.backend import SessionExpiredError, task_load
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.live_backend import LiveBackend
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import ClientUser
 from test_search_records import task
 
 pytestmark = pytest.mark.search_core

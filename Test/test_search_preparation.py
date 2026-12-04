@@ -8,13 +8,19 @@ import threading
 from unittest.mock import AsyncMock
 
 import pytest
+import sys
+from pathlib import Path
 
-from academic_search import SearchSnapshot
-from academic_search.semantic import HybridSearch
-from client.core.backend import TaskLoad
-from client.core.controller import ClientController
-from client.core.mock_backend import MockBackend
-from client.core.models import ClientUser
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import SearchSnapshot
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+from WebServer.Website.core.backend import TaskLoad
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import ClientUser
 from test_search_embedding_cache import Encoder, records
 
 
@@ -120,7 +126,7 @@ def test_obsolete_preparation_cannot_repopulate_or_publish(transition):
 
 def test_keyword_only_does_not_start_or_initialize_preparation(monkeypatch):
     monkeypatch.delenv('SEARCH_SEMANTIC_MODEL',raising=False)
-    monkeypatch.setattr('academic_search.semantic.LocalEncoder',lambda *_:pytest.fail('model initialized'))
+    monkeypatch.setattr('WebServer.Searcher.academic_search.semantic.LocalEncoder',lambda *_:pytest.fail('model initialized'))
     async def scenario():
         backend=MockBackend()
         backend.load_tasks=AsyncMock(return_value=TaskLoad((),SearchSnapshot(records(),('public',))))
@@ -162,7 +168,7 @@ def test_unavailable_preparation_keeps_keyword_fallback_and_no_private_vectors()
     assert prepare_all(ranker,source,object())['state']=='unavailable'
     assert ranker.cached_passage_count==0
     result=ranker(source,'Fictional')
-    from academic_search import search_records
+    from WebServer.Searcher.academic_search import search_records
     assert result==search_records(source,'Fictional')
 
 

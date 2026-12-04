@@ -20,7 +20,7 @@ project's installed test dependencies. Actual fictional browser journeys:
 `python -m pytest -q`. Use a fresh writable `--basetemp` for repeat verification.
 
 ```powershell
-.\.venv\Scripts\python.exe -B -X utf8 -m fixtures.search_demo.app
+.\.venv\Scripts\python.exe -B -X utf8 -m WebServer.Website.fixtures.search_demo.app
 ```
 
 Open `http://127.0.0.1:8091/login` in a private window; mock login `student/demo`.
@@ -41,8 +41,8 @@ not parametrized cases or unittest subtests.
 | --- | ---: | ---: |
 | All files in `tests/` | 37 | 33 |
 | Search-owned test modules | 18 | 13 |
-| Files in `fixtures/search_demo/` | 13 | 4 |
-| Files in `fixtures/search_semantic/` | 39 | 11 |
+| Files in `WebServer/Website/fixtures/search_demo/` | 13 | 4 |
+| Files in `WebServer/Website/fixtures/search_semantic/` | 39 | 11 |
 
 Search ownership: `test_search_*`, former compact/independent/semantic UI modules,
 `test_task_detail_fonts.py`, `test_task_retention.py`, `test_task_retention_ui.py`.

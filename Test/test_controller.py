@@ -1,8 +1,14 @@
 import asyncio
 from datetime import date
+from pathlib import Path
+import sys
 
-from client.core.controller import ClientController
-from client.core.mock_backend import MockBackend
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.mock_backend import MockBackend
 
 
 def test_mock_controller_loads_and_filters_tasks() -> None:

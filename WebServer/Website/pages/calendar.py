@@ -5,18 +5,18 @@ from zoneinfo import ZoneInfo
 
 from nicegui import app, ui
 
-from client.components.agenda import render_agenda
-from client.components.calendar import render_calendar
-from client.components.filters import SearchPanel, render_calendar_filters
-from client.components.search_details import SearchDetailsDialog
-from client.components.header import render_header
-from client.components.schedule_view import ARTICLE_LABELS, render_schedule_view
-from client.components.task_panel import render_task_panel
-from client.config import AppConfig
-from client.core.backend import ClientBackend
-from client.core.controller import ClientController
-from client.core.models import ClientUser, TaskDraft
-from client.theme import apply_theme
+from WebServer.Website.components.agenda import render_agenda
+from WebServer.Website.components.calendar import render_calendar
+from WebServer.Website.components.filters import SearchPanel, render_calendar_filters
+from WebServer.Website.components.search_details import SearchDetailsDialog
+from WebServer.Website.components.header import render_header
+from WebServer.Website.components.schedule_view import ARTICLE_LABELS, render_schedule_view
+from WebServer.Website.components.task_panel import render_task_panel
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.backend import ClientBackend
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.models import ClientUser, TaskDraft
+from WebServer.Website.theme import apply_theme
 
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")

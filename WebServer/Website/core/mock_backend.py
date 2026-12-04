@@ -6,23 +6,23 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4, UUID, NAMESPACE_URL, uuid5
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
-from DataProcessor.Standardization.Task import Task
-from client.core.backend import AuthenticationError, ClientBackend, RegistrationError, bridge_task_load
-from client.core.models import (
+from ScrapingServer.Standardization.Task import Task
+from WebServer.Website.core.backend import AuthenticationError, ClientBackend, RegistrationError, bridge_task_load
+from WebServer.Website.core.models import (
     ClientUser,
     ConnectionStatus,
     ScheduleViewData,
     SyncResult,
     TaskDraft,
 )
-from client.core.schedule_service import (
+from WebServer.Website.core.schedule_service import (
     apply_draft_to_task,
     build_schedule_view_data,
     normalize_drl,
 )
-from client.core.source_preferences import ALL_SOURCE_NAMES
+from WebServer.Website.core.source_preferences import ALL_SOURCE_NAMES
 
 
 class MockBackend(ClientBackend):

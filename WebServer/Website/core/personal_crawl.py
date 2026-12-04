@@ -41,8 +41,8 @@ def run_personal_crawl(
     This client-owned orchestration supplies the signed-in user's repository and
     access token, keeping personal rows separate from the public task table.
     """
-    from DataProcessor.TaskCreator import TaskCreator
-    from DataProcessor.Validator import Validator
+    from ScrapingServer.TaskCreator import TaskCreator
+    from ScrapingServer.Validator import Validator
     from Database.Repository.user_repository import UserRepository
     from Database.Repository.user_task_repository import UserTaskRepository
 
@@ -89,7 +89,7 @@ def run_personal_crawl(
         stage = "fetch"
         try:
             if platform == "Moodle" and backend_user.moodle_ical_url:
-                from client.core.moodle_ical import fetch_moodle_calendar_tasks
+                from WebServer.Website.core.moodle_ical import fetch_moodle_calendar_tasks
 
                 extracted_tasks.extend(
                     fetch_moodle_calendar_tasks(
@@ -154,7 +154,7 @@ def run_personal_crawl(
 
 def capture_moodle_session(backend_user: Any) -> str:
     """Run Moodle's interactive sign-in in a local browser and return its state."""
-    from DataProcessor.Crawler.MoodleCrawler import MoodleCrawler
+    from ScrapingServer.Crawler.MoodleCrawler import MoodleCrawler
 
     crawler = MoodleCrawler(backend_user)
     with crawler.load_engine() as playwright:

@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 import requests
 from icalendar import Calendar
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 
 MOODLE_HOST = "courses.ctda.hcmus.edu.vn"

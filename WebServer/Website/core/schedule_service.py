@@ -4,11 +4,11 @@ from datetime import date, datetime, time, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from DataProcessor.Standardization.BaseTask import DateDayTime, Location
-from DataProcessor.Standardization.Task import Task
+from ScrapingServer.Standardization.BaseTask import DateDayTime, Location
+from ScrapingServer.Standardization.Task import Task
 from Database.Repository.user_task_state_repository import UserTaskStateRepository
 from Scheduler.scheduler import BranchAndBoundScheduler, DRL_CAPS
-from client.core.models import (
+from WebServer.Website.core.models import (
     CalendarItem,
     ScheduleProposal,
     ScheduleViewData,

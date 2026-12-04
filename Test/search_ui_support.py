@@ -14,6 +14,10 @@ from urllib.request import urlopen
 import pytest
 from playwright.sync_api import sync_playwright, expect
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 PUBLIC = "public:11111111-1111-4111-8111-111111111111"
 PERSONAL = "personal:11111111-1111-4111-8111-111111111111"
 SEVEN = "public:22222222-2222-4222-8222-222222222222"
@@ -27,14 +31,14 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 from nicegui import app, ui
-from client.config import AppConfig
-from client.core.mock_backend import MockBackend
-from client.core.controller import ClientController
-from client.core.models import ClientUser
-from client.pages.calendar import register_calendar_page
-from client.components.filters import SearchPanel
-from client.core.backend import task_load
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.models import ClientUser
+from WebServer.Website.pages.calendar import register_calendar_page
+from WebServer.Website.components.filters import SearchPanel
+from WebServer.Website.core.backend import task_load
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 class CountingBackend(MockBackend):
     reads = 0
@@ -44,7 +48,7 @@ class CountingBackend(MockBackend):
 
 backend = CountingBackend(Path(os.environ["SEARCH_UI_FIXTURE"]))
 baseline = backend.fixture_path.read_text(encoding="utf-8")
-ui.add_css(Path("client/static/styles.css"), shared=True)
+ui.add_css(Path("WebServer/Website/static/styles.css"), shared=True)
 register_calendar_page(backend, AppConfig(mode="mock"))
 
 @ui.page("/start")

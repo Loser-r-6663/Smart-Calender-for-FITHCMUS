@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from nicegui import ui
 
-from client.core.controller import ClientController
+from WebServer.Website.core.controller import ClientController
 
 
 def render_agenda(

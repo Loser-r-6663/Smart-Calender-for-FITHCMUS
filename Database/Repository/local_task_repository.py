@@ -5,8 +5,8 @@ import sqlite3
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
-from DataProcessor.Standardization.Task import ScheduledOccurrence, Task
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.Task import ScheduledOccurrence, Task
 
 
 class LocalTaskRepository:

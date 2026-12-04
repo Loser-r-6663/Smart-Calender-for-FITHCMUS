@@ -2,9 +2,15 @@
 
 import unittest
 from datetime import date, datetime, time
+import sys
+from pathlib import Path
 
-from academic_search import map_task
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask, VN_TZ
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import map_task
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask, VN_TZ
 
 import pytest
 pytestmark = pytest.mark.search_core
@@ -112,7 +118,7 @@ class SearchRecordTests(unittest.TestCase):
 
     def test_registration_fields_default_for_existing_record_construction(self):
         from dataclasses import asdict
-        from academic_search import SearchRecord
+        from WebServer.Searcher.academic_search import SearchRecord
 
         fields = asdict(map_task(task(), scope="public"))
         fields.pop("registration_start")
@@ -156,8 +162,8 @@ def test_personal_type_preserves_optional_original_fields():
 
 
 def test_result_dates_use_known_endpoints_without_inventing_occurrences():
-    from academic_search import map_task
-    from client.components.filters import record_date
+    from WebServer.Searcher.academic_search import map_task
+    from WebServer.Website.components.filters import record_date
 
     ended = map_task(task(end_time={"date": "2026-11-25", "time": "10:30:00"}), scope="public")
     weekly = map_task(task(start_time={"day": "T2", "time": "08:00:00"}), scope="personal")
@@ -171,11 +177,11 @@ def test_result_dates_use_known_endpoints_without_inventing_occurrences():
 @pytest.mark.parametrize("url", ["", "javascript:example", "https://["])
 def test_missing_or_unusable_source_does_not_hide_task_facts(monkeypatch, url):
     from unittest.mock import MagicMock
-    from academic_search import map_task
-    from client.components.task_panel import render_record_details
+    from WebServer.Searcher.academic_search import map_task
+    from WebServer.Website.components.task_panel import render_record_details
 
     ui = MagicMock()
-    monkeypatch.setattr("client.components.task_panel.ui", ui)
+    monkeypatch.setattr("WebServer.Website.components.task_panel.ui", ui)
     render_record_details(map_task(task(source_url=url), scope="public"))
     ui.label.assert_any_call("Sinh hoạt sinh viên")
     ui.link.assert_not_called()

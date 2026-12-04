@@ -1,7 +1,7 @@
 import requests
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
-from DataProcessor.Standardization.Task import Task
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.Task import Task
 from Database.Repository.base import BaseSupabaseClient
 
 

@@ -10,8 +10,12 @@ import sys
 
 import pytest
 
-from academic_search import search_records
-from fixtures.search_semantic.run_keyword import ROOT, evaluate, load_inputs, visible_records
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import search_records
+from WebServer.Searcher.fixtures.search_semantic.run_keyword import ROOT, evaluate, load_inputs, visible_records
 
 
 pytestmark = pytest.mark.search_core
@@ -89,7 +93,7 @@ def test_changed_frozen_input_fails_before_matcher_execution(tmp_path, name):
 
 
 def test_crlf_checkout_preserves_frozen_text_fingerprints(tmp_path, monkeypatch):
-    from fixtures.search_semantic import run_keyword
+    from WebServer.Searcher.fixtures.search_semantic import run_keyword
 
     for name in ("corpus.json", "cases.json", "frozen_inputs.json", "keyword_baseline.json"):
         (tmp_path / name).write_bytes((ROOT / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
@@ -154,7 +158,7 @@ def test_unrelated_false_hits_are_reported_outside_the_paraphrase_denominator():
 
 
 def test_cli_two_processes_produce_identical_reports(tmp_path):
-    command = [sys.executable, "-B", "-X", "utf8", "-m", "fixtures.search_semantic.run_keyword"]
+    command = [sys.executable, "-B", "-X", "utf8", "-m", "WebServer.Searcher.fixtures.search_semantic.run_keyword"]
     outputs = [tmp_path / "first.json", tmp_path / "second.json"]
     for output in outputs:
         result = subprocess.run([*command, "--output", str(output)], check=True, capture_output=True,

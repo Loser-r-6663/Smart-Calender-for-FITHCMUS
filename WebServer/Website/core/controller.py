@@ -8,10 +8,10 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from dataclasses import replace
-from academic_search import SearchSnapshot, search_records
-from academic_search.semantic import HybridSearch
-from client.core.backend import ClientBackend, SessionExpiredError
-from client.core.models import CalendarItem, ClientState, ClientUser
+from WebServer.Searcher.academic_search import SearchSnapshot, search_records
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+from WebServer.Website.core.backend import ClientBackend, SessionExpiredError
+from WebServer.Website.core.models import CalendarItem, ClientState, ClientUser
 
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")

@@ -1,7 +1,13 @@
 from datetime import date
+from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from Database.Repository.task_repository import TaskRepository
-from client.core.controller import TaskMapper
+from WebServer.Website.core.controller import TaskMapper
 
 
 def test_maps_exact_event() -> None:

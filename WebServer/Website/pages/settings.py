@@ -4,12 +4,12 @@ from datetime import datetime
 
 from nicegui import app, ui
 
-from client.components.header import render_header
-from client.config import AppConfig
-from client.core.backend import ClientBackend, SessionExpiredError
-from client.core.models import ClientUser
-from client.core.source_preferences import SOURCE_GROUPS
-from client.theme import apply_theme
+from WebServer.Website.components.header import render_header
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.backend import ClientBackend, SessionExpiredError
+from WebServer.Website.core.models import ClientUser
+from WebServer.Website.core.source_preferences import SOURCE_GROUPS
+from WebServer.Website.theme import apply_theme
 
 
 def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:

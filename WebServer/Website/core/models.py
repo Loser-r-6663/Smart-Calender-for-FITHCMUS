@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from academic_search import SearchSnapshot
+from WebServer.Searcher.academic_search import SearchSnapshot
 from datetime import date, datetime, time
 from typing import Literal
 

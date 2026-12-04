@@ -6,10 +6,16 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+import sys
+from pathlib import Path
 
-from DataProcessor.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
-from DataProcessor.Crawler.PortalCrawler import PortalCrawler
-from DataProcessor.Standardization.User import User
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
+from ScrapingServer.Crawler.PortalCrawler import PortalCrawler
+from ScrapingServer.Standardization.User import User
 
 
 class FictionalUser(User):
@@ -21,7 +27,7 @@ class FictionalUser(User):
 
 def login_environment(monkeypatch, tmp_path, *, role='CLIENT', owner='owner-a'):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr('DataProcessor.Crawler.PortalCrawler.APP_ROLE', role)
+    monkeypatch.setattr('ScrapingServer.Crawler.PortalCrawler.APP_ROLE', role)
     prior = {'cookies': [], 'origins': []}
     user = FictionalUser(id=owner, portal_username='fictional-account',
                          portal_password='fictional-password', portal_session=json.dumps(prior))
@@ -81,7 +87,7 @@ def test_authenticate_preserves_owner_loader_waits_and_role_persistence(monkeypa
     kwargs = env.context.storage_state.call_args.kwargs
     if role == 'SERVER':
         assert kwargs == {}
-        assert not Path('DataProcessor/Crawler/State').exists()
+        assert not Path('ScrapingServer/Crawler/State').exists()
     else:
         file = Path(kwargs['path'])
         assert file.name == f'{env.crawler.state_key}.json'
@@ -92,14 +98,14 @@ def test_authenticate_preserves_owner_loader_waits_and_role_persistence(monkeypa
 
 def test_callers_derive_distinct_owner_keys_without_reading_global_session(monkeypatch, tmp_path):
     env = login_environment(monkeypatch, tmp_path)
-    from DataProcessor.TaskCreator import TaskCreator
+    from ScrapingServer.TaskCreator import TaskCreator
 
     other = FictionalUser(id='owner-b', portal_session=json.dumps({'cookies': [], 'origins': []}))
     a = TaskCreator(env.user).crawlers(env.user)['Portal']
     b = TaskCreator(other).crawlers(other)['Portal']
     assert a.state_key == PortalCrawler(env.user).state_key
     assert a.state_key != b.state_key
-    global_file = Path('DataProcessor/Crawler/State/PortalState.json')
+    global_file = Path('ScrapingServer/Crawler/State/PortalState.json')
     global_file.write_text('{}', encoding='utf-8')
     from_owner_record = a.get_state() == json.loads(env.user.portal_session)
     assert from_owner_record
@@ -112,7 +118,7 @@ def test_missing_owner_never_writes_a_shared_state_file(monkeypatch, tmp_path):
     env.crawler.authenticate()
     assert env.crawler.state_key is None
     env.context.storage_state.assert_called_once_with()
-    assert not Path('DataProcessor/Crawler/State').exists()
+    assert not Path('ScrapingServer/Crawler/State').exists()
     env.browser.close.assert_called_once_with()
 
 

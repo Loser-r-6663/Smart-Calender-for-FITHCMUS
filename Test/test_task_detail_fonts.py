@@ -1,14 +1,18 @@
-from test_search_ui import close_search
-from test_search_ui import open_search
 """Offline browser checks for Vietnamese detail-heading font coverage."""
-
+import sys
+from pathlib import Path
 import json
 import unicodedata
-
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from test_search_ui import PUBLIC, fictional_tasks, serve_ui
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from Test.test_search_ui import close_search
+from Test.test_search_ui import open_search
+from Test.test_search_ui import PUBLIC, fictional_tasks, serve_ui
 
 pytestmark = pytest.mark.search_browser
 

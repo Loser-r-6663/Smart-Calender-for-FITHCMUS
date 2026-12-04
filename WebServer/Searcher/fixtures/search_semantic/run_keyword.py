@@ -8,9 +8,9 @@ import json
 import operator
 from pathlib import Path
 
-from academic_search import SearchRecord, map_task, search_records
-import academic_search.matcher as keyword_matcher
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from WebServer.Searcher.academic_search import SearchRecord, map_task, search_records
+import WebServer.Searcher.academic_search.matcher as keyword_matcher
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 ROOT = Path(__file__).resolve().parent
 KINDS = {"paraphrase", "exact_control", "visibility", "point_filter", "structured_filter", "unrelated"}

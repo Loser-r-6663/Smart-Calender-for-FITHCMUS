@@ -5,8 +5,8 @@ from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
 
-from DataProcessor.Standardization.BaseTask import DateDayTime
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.BaseTask import DateDayTime
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 Scope = Literal["public", "personal"]
 

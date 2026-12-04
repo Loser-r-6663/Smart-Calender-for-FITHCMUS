@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
+import sys
 
-from DataProcessor.Standardization.User import User
-from client.core.live_backend import LiveBackend
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
+from ScrapingServer.Standardization.User import User
+from WebServer.Website.core.live_backend import LiveBackend
 
 def test_live_backend_uses_supabase_auth_and_personal_task_repository(
     monkeypatch,
@@ -48,7 +53,7 @@ def test_live_sync_runs_the_signed_in_users_personal_crawler(monkeypatch) -> Non
         portal_session='{"cookies": []}',
     )
     monkeypatch.setattr(
-        "client.core.personal_crawl.run_personal_crawl",
+        "WebServer.Website.core.personal_crawl.run_personal_crawl",
         lambda user, access_token, enabled_sources: (2, 7),
     )
 
@@ -90,7 +95,7 @@ def test_live_sync_can_start_portal_login_without_a_saved_session(
         crawled_sources.update(enabled_sources)
         return 0, 0
 
-    monkeypatch.setattr("client.core.personal_crawl.run_personal_crawl", run_crawl)
+    monkeypatch.setattr("WebServer.Website.core.personal_crawl.run_personal_crawl", run_crawl)
 
     async def scenario() -> None:
         backend = LiveBackend()
@@ -117,7 +122,7 @@ def test_moodle_connect_saves_the_authenticated_session(monkeypatch) -> None:
         lambda username, password: ("access-token", backend_user),
     )
     monkeypatch.setattr(
-        "client.core.personal_crawl.capture_moodle_session",
+        "WebServer.Website.core.personal_crawl.capture_moodle_session",
         lambda user: '{"cookies": [{"name": "moodle-session"}]}',
     )
 

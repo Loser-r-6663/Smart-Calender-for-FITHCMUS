@@ -6,14 +6,20 @@ import json
 import threading
 from types import SimpleNamespace
 from uuid import UUID
+import sys
+from pathlib import Path
 
 import pytest
 import requests
 
-from academic_search import load_snapshot
-from client.core.controller import ClientController
-from client.core.live_backend import LiveBackend
-from client.core.models import ClientUser, TaskDraft
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import load_snapshot
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.live_backend import LiveBackend
+from WebServer.Website.core.models import ClientUser, TaskDraft
 from Database.Repository.task_repository import TaskRepository
 from test_search_records import task
 

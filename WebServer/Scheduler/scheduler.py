@@ -2,8 +2,8 @@ import time
 from dataclasses import dataclass
 from datetime import date, datetime, time as dt_time, timedelta, timezone
 
-from DataProcessor.Standardization.BaseTask import DateDayTime, Location
-from DataProcessor.Standardization.Task import Task
+from ScrapingServer.Standardization.BaseTask import DateDayTime, Location
+from ScrapingServer.Standardization.Task import Task
 
 from Database.Repository.user_task_state_repository import UserTaskStateRepository
 

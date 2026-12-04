@@ -16,8 +16,8 @@ from .run_keyword import ROOT, load_inputs
 
 INSTRUMENT = r'''
 import time, types, threading
-import academic_search.semantic as semantic_module
-import client.core.controller as controller_module
+import WebServer.Searcher.academic_search.semantic as semantic_module
+import WebServer.Website.core.controller as controller_module
 counts={'foreground_queries':0,'foreground_passages':0,'preparation_passages':0,
         'foreground_encode_ms':0.,'preparation_encode_ms':0.,'model_startup_ms':0.}
 role=threading.local()
@@ -103,7 +103,7 @@ def main():
         parser.error('Preserve retained evidence; write observations to TEMP')
     load_inputs()
     sys.path.insert(0,str(ROOT.parents[1]/'tests'))
-    from search_ui_support import APP,serve_ui,open_search,close_details
+    from Test.search_ui_support import APP,serve_ui,open_search,close_details
     from playwright.sync_api import sync_playwright,expect
     app_code=APP.replace('backend = CountingBackend',INSTRUMENT+'\nbackend = CountingBackend')
     rows=[]
@@ -191,7 +191,7 @@ def main():
             args.output.write_text(json.dumps({'rows':rows},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if args.check:
         expected=json.loads((ROOT/'preparation_integrated.json').read_text(encoding='utf8'))
-        from academic_search.semantic import REVISION, CUTOFF
+        from WebServer.Searcher.academic_search.semantic import REVISION, CUTOFF
         assert expected['model_revision']==REVISION and expected['cutoff']==CUTOFF
         for row in rows:
             old=next(r for r in expected['rows'] if (r['size'],r['scenario'])==(row['size'],row['scenario']))
@@ -203,8 +203,8 @@ def main():
                 assert [q['ordered_keys'] for q in row['warm_queries']]==[q['ordered_keys'] for q in old['warm_queries']]
         print('Retained ordered outcomes and read/cache invariants match',flush=True)
     sources={name:hashlib.sha256(Path(path).read_bytes()).hexdigest()
-             for name,path in [('semantic','academic_search/semantic.py'),('controller','client/core/controller.py'),('filters','client/components/filters.py'),('details','client/components/search_details.py')]}
-    from academic_search.semantic import REVISION,CUTOFF
+             for name,path in [('semantic','WebServer/Searcher/academic_search/semantic.py'),('controller','WebServer/Website/core/controller.py'),('filters','WebServer/Website/components/filters.py'),('details','WebServer/Website/components/search_details.py')]}
+    from WebServer.Searcher.academic_search.semantic import REVISION,CUTOFF
     args.output.write_text(json.dumps(dict(source_sha256=sources,
         model_revision=REVISION,cutoff=CUTOFF,device='CPU / '+platform.processor(),python=sys.version,
         tested_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),

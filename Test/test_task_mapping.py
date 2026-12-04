@@ -1,6 +1,12 @@
 from datetime import date
+import sys
+from pathlib import Path
 
-from client.core.controller import TaskMapper
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Website.core.controller import TaskMapper
 
 
 def test_maps_exact_event() -> None:
@@ -59,7 +65,7 @@ def test_maps_deadline_and_undated_notice() -> None:
 
 
 def test_maps_repository_date_day_time_objects() -> None:
-    from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+    from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
     common = {
         "id": "11111111-1111-4111-8111-111111111111",

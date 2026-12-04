@@ -3,9 +3,15 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from pathlib import Path
+import sys
 
-from DataProcessor.Standardization.User import User
-from client.core.live_backend import LiveBackend
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.User import User
+from WebServer.Website.core.live_backend import LiveBackend
 from test_search_records import task
 
 
@@ -43,14 +49,14 @@ def test_live_backend_uses_supabase_auth_and_personal_task_repository(
 
 
 def test_sync_accepts_portal_credentials_without_a_prior_browser_session(monkeypatch):
-    from client.core.models import ClientUser
+    from WebServer.Website.core.models import ClientUser
     calls = []
 
     def crawl(user, token, enabled):
         calls.append((user.id, token, enabled))
         return 1, 1
 
-    monkeypatch.setattr("client.core.personal_crawl.run_personal_crawl", crawl)
+    monkeypatch.setattr("WebServer.Website.core.personal_crawl.run_personal_crawl", crawl)
 
     async def scenario():
         backend = LiveBackend()
@@ -67,8 +73,8 @@ def test_sync_accepts_portal_credentials_without_a_prior_browser_session(monkeyp
 
 @pytest.mark.parametrize("failure", ["initialization", "all sources"])
 def test_sync_failures_notify_safely_and_release_owner_lock(monkeypatch, caplog, failure):
-    from client.core.models import ClientUser
-    from client.core.personal_crawl import PersonalCrawlError
+    from WebServer.Website.core.models import ClientUser
+    from WebServer.Website.core.personal_crawl import PersonalCrawlError
     calls = []
 
     def crawl(user, token, enabled):
@@ -79,7 +85,7 @@ def test_sync_failures_notify_safely_and_release_owner_lock(monkeypatch, caplog,
             raise PersonalCrawlError("Personal crawl failed for all enabled sources. Reconnect Portal/Moodle in Settings.")
         return 0, 0
 
-    monkeypatch.setattr("client.core.personal_crawl.run_personal_crawl", crawl)
+    monkeypatch.setattr("WebServer.Website.core.personal_crawl.run_personal_crawl", crawl)
 
     async def scenario():
         backend = LiveBackend()
@@ -100,7 +106,7 @@ def test_sync_failures_notify_safely_and_release_owner_lock(monkeypatch, caplog,
 
 
 def test_sync_keeps_per_owner_lock_and_source_preferences(monkeypatch):
-    from client.core.models import ClientUser
+    from WebServer.Website.core.models import ClientUser
     import threading
 
     started, release = threading.Event(), threading.Event()
@@ -112,7 +118,7 @@ def test_sync_keeps_per_owner_lock_and_source_preferences(monkeypatch):
         assert release.wait(10)
         return 0, 0
 
-    monkeypatch.setattr("client.core.personal_crawl.run_personal_crawl", crawl)
+    monkeypatch.setattr("WebServer.Website.core.personal_crawl.run_personal_crawl", crawl)
 
     async def scenario():
         backend = LiveBackend()
@@ -146,7 +152,7 @@ def test_live_sync_runs_the_signed_in_users_personal_crawler(monkeypatch) -> Non
         portal_session='{"cookies": []}',
     )
     monkeypatch.setattr(
-        "client.core.personal_crawl.run_personal_crawl",
+        "WebServer.Website.core.personal_crawl.run_personal_crawl",
         lambda user, access_token, enabled_sources: (2, 7),
     )
 

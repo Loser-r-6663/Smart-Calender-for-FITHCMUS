@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date, datetime, time, timedelta
+from pathlib import Path
+import sys
 
-from DataProcessor.Standardization.BaseTask import DateDayTime
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask, VN_TZ
-from client.core.controller import ClientController
-from client.core.live_backend import LiveBackend
-from client.core.mock_backend import MockBackend
-from client.core.models import TaskDraft
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.BaseTask import DateDayTime
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask, VN_TZ
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.live_backend import LiveBackend
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import TaskDraft
 
 
 def _next_week_anchor() -> date:
@@ -130,7 +136,7 @@ def test_mock_schedule_complete_info_remove_restore_and_delete() -> None:
 def test_live_backend_uses_user_task_state_and_supabase_overrides(
     monkeypatch,
 ) -> None:
-    from DataProcessor.Standardization.User import User
+    from ScrapingServer.Standardization.User import User
 
     next_monday = _next_week_anchor()
     due_day = next_monday + timedelta(days=3)
@@ -295,7 +301,7 @@ def test_live_backend_uses_user_task_state_and_supabase_overrides(
 def test_live_backend_public_task_override_creates_personal_copy_and_hides_original(
     monkeypatch,
 ) -> None:
-    from DataProcessor.Standardization.User import User
+    from ScrapingServer.Standardization.User import User
 
     next_monday = _next_week_anchor()
     event_day = next_monday + timedelta(days=2)
@@ -416,9 +422,9 @@ def test_live_backend_public_task_override_creates_personal_copy_and_hides_origi
 def test_scheduler_splits_non_contiguous_sessions_without_leaking_session_ids(
     monkeypatch,
 ) -> None:
-    from DataProcessor.Standardization.Task import Task
+    from ScrapingServer.Standardization.Task import Task
     from Database.Repository.user_task_state_repository import UserTaskStateRepository
-    from client.core.schedule_service import build_schedule_view_data
+    from WebServer.Website.core.schedule_service import build_schedule_view_data
 
     next_monday = _next_week_anchor()
     sent_state_ids: list[str] = []
@@ -483,7 +489,7 @@ def test_scheduler_splits_non_contiguous_sessions_without_leaking_session_ids(
 
 
 def test_user_task_state_repository_http_params_and_payload(monkeypatch) -> None:
-    from DataProcessor.Standardization.Task import Task
+    from ScrapingServer.Standardization.Task import Task
     from Database.Repository.user_task_state_repository import UserTaskStateRepository
 
     calls: list[tuple[str, dict]] = []
@@ -665,8 +671,8 @@ def test_mock_schedule_pin_event_compulsory_overrides_conflict() -> None:
 
 
 def test_schedule_conflict_unselected_and_global_100_cap() -> None:
-    from DataProcessor.Standardization.Task import Task
-    from client.core.schedule_service import build_schedule_view_data
+    from ScrapingServer.Standardization.Task import Task
+    from WebServer.Website.core.schedule_service import build_schedule_view_data
 
     next_monday = _next_week_anchor()
     day1 = next_monday + timedelta(days=1)
@@ -754,8 +760,8 @@ def test_schedule_conflict_unselected_and_global_100_cap() -> None:
 
 
 def test_schedule_flexible_drl_event_allocates_daytime_slot_and_adds_points() -> None:
-    from DataProcessor.Standardization.Task import Task
-    from client.core.schedule_service import build_schedule_view_data
+    from ScrapingServer.Standardization.Task import Task
+    from WebServer.Website.core.schedule_service import build_schedule_view_data
 
     next_monday = _next_week_anchor()
     flex_ev = Task(
@@ -783,8 +789,8 @@ def test_schedule_flexible_drl_event_allocates_daytime_slot_and_adds_points() ->
 def test_schedule_current_week_keeps_past_fixed_but_skips_past_events(
     monkeypatch,
 ) -> None:
-    from DataProcessor.Standardization.Task import Task
-    import client.core.schedule_service as sched_svc
+    from ScrapingServer.Standardization.Task import Task
+    import WebServer.Website.core.schedule_service as sched_svc
 
     # Freeze "now" to Wednesday 2026-11-04 12:00 (GMT+7)
     frozen_now = datetime(2026, 11, 4, 12, 0, tzinfo=VN_TZ)

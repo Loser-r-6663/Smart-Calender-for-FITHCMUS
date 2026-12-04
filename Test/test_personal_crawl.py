@@ -6,11 +6,15 @@ import json
 from contextlib import contextmanager
 from types import ModuleType
 from types import SimpleNamespace
-
 import pytest
+from pathlib import Path
 
-from DataProcessor.Standardization.User import User
-from client.core.personal_crawl import run_personal_crawl
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from ScrapingServer.Standardization.User import User
+from WebServer.Website.core.personal_crawl import run_personal_crawl
 
 
 def test_personal_crawl_uses_and_updates_the_current_users_session(
@@ -60,9 +64,9 @@ def test_personal_crawl_uses_and_updates_the_current_users_session(
         def update_user(self, user):
             updated_users.append(user)
 
-    task_creator_module = ModuleType("DataProcessor.TaskCreator")
+    task_creator_module = ModuleType("ScrapingServer.TaskCreator")
     task_creator_module.TaskCreator = FakeTaskCreator
-    monkeypatch.setitem(sys.modules, "DataProcessor.TaskCreator", task_creator_module)
+    monkeypatch.setitem(sys.modules, "ScrapingServer.TaskCreator", task_creator_module)
     monkeypatch.setattr(
         "Database.Repository.user_task_repository.UserTaskRepository",
         FakeUserTaskRepository,
@@ -92,7 +96,7 @@ def test_personal_crawl_uses_and_updates_the_current_users_session(
 def test_ui_personal_crawl_keeps_expired_remote_history_and_can_add_new_tasks(monkeypatch):
     from test_search_records import task
     from unittest.mock import Mock
-    from client.core.personal_crawl import run_personal_crawl
+    from WebServer.Website.core.personal_crawl import run_personal_crawl
 
     retained = task(type='assignment',title='Historical coursework',deadline='2000-01-01T09:00:00+07:00')
     discovered = task(id='22222222-2222-4222-8222-222222222222',title='Old volunteer notice newly discovered',
@@ -113,13 +117,13 @@ def test_ui_personal_crawl_keeps_expired_remote_history_and_can_add_new_tasks(mo
         def save_tasks(self,items): saved.extend(items)
         def delete_tasks(self,*args): raise AssertionError('UI deleted tasks')
         def pop_tasks(self,*args): raise AssertionError('UI consumed tasks')
-    creator_module = ModuleType('DataProcessor.TaskCreator')
+    creator_module = ModuleType('ScrapingServer.TaskCreator')
     creator_module.TaskCreator = Creator
-    monkeypatch.setitem(sys.modules,'DataProcessor.TaskCreator',creator_module)
+    monkeypatch.setitem(sys.modules,'ScrapingServer.TaskCreator',creator_module)
     monkeypatch.setattr('Database.Repository.user_task_repository.UserTaskRepository',Repository)
     monkeypatch.setattr('Database.Repository.user_repository.UserRepository.update_user',Mock())
-    monkeypatch.setattr('DataProcessor.Validator.Validator.filter_expired_tasks',Mock(side_effect=AssertionError('UI invoked expiry cleanup')))
-    monkeypatch.setattr('Scheduler.scheduler.BranchAndBoundScheduler.schedule',Mock(side_effect=AssertionError('UI scheduled tasks')))
+    monkeypatch.setattr('ScrapingServer.Validator.Validator.filter_expired_tasks',Mock(side_effect=AssertionError('UI invoked expiry cleanup')))
+    monkeypatch.setattr('WebServer.Scheduler.scheduler.BranchAndBoundScheduler.schedule',Mock(side_effect=AssertionError('UI scheduled tasks')))
     user = User(id='owner',portal_username='fictional',portal_password='fictional',portal_session='{}')
     assert tuple(run_personal_crawl(user,'fictional-token',{'Portal'})) == (1,2)
     assert saved == [discovered]
@@ -128,11 +132,11 @@ def test_ui_personal_crawl_keeps_expired_remote_history_and_can_add_new_tasks(mo
 @pytest.fixture
 def personal_crawl_environment(monkeypatch):
     from unittest.mock import Mock
-    from DataProcessor.Crawler.PortalCrawler import PortalCrawler
-    from DataProcessor.Crawler.MoodleCrawler import MoodleCrawler
-    from DataProcessor.Standardization.RawTask import RawTask
-    from DataProcessor.Standardization.ExtractedTask import ExtractedTask
-    from DataProcessor.TaskCreator import TaskCreator
+    from ScrapingServer.Crawler.PortalCrawler import PortalCrawler
+    from ScrapingServer.Crawler.MoodleCrawler import MoodleCrawler
+    from ScrapingServer.Standardization.RawTask import RawTask
+    from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
+    from ScrapingServer.TaskCreator import TaskCreator
     import Database.task_sync
 
     owner = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
@@ -145,8 +149,8 @@ def personal_crawl_environment(monkeypatch):
     env = SimpleNamespace(user=user, saved=[], stored=[], created={}, launches=[], login_fields=[],
                           fail_fetch=set(), fail_parse=set(), reads=[], updates=[])
     monkeypatch.setenv("APP_ROLE", "SERVER")
-    monkeypatch.setattr("DataProcessor.Crawler.PortalCrawler.APP_ROLE", "SERVER")
-    monkeypatch.setattr("DataProcessor.Crawler.MoodleCrawler.APP_ROLE", "SERVER")
+    monkeypatch.setattr("ScrapingServer.Crawler.PortalCrawler.APP_ROLE", "SERVER")
+    monkeypatch.setattr("ScrapingServer.Crawler.MoodleCrawler.APP_ROLE", "SERVER")
 
     @contextmanager
     def engine(self):
@@ -186,16 +190,16 @@ def personal_crawl_environment(monkeypatch):
         instance.crawlers = lambda user: crawlers
         return instance
 
-    monkeypatch.setattr("DataProcessor.TaskCreator.TaskCreator", creator)
+    monkeypatch.setattr("ScrapingServer.TaskCreator.TaskCreator", creator)
 
     def parse(raw):
         if raw.platform in env.fail_parse:
             raise ValueError("PRIVATE-TASK-CONTENT")
         return [ExtractedTask.from_raw_task(raw)]
 
-    parser_module = ModuleType("DataProcessor.Parser.Parser")
+    parser_module = ModuleType("ScrapingServer.Parser.Parser")
     parser_module.Parser = SimpleNamespace(parse=parse)
-    monkeypatch.setitem(sys.modules, "DataProcessor.Parser.Parser", parser_module)
+    monkeypatch.setitem(sys.modules, "ScrapingServer.Parser.Parser", parser_module)
 
     class Repository:
         def __init__(self, **kwargs):
@@ -236,8 +240,8 @@ def personal_crawl_environment(monkeypatch):
     monkeypatch.setattr("Database.task_sync.UserTaskRepository", Repository)
     monkeypatch.setattr("Database.Repository.user_repository.UserRepository", UserRepository)
     monkeypatch.setattr("requests.delete", Mock(side_effect=AssertionError("UI deleted rows")))
-    monkeypatch.setattr("DataProcessor.Validator.Validator.filter_expired_tasks", Mock(side_effect=AssertionError("UI expired rows")))
-    monkeypatch.setattr("Scheduler.scheduler.BranchAndBoundScheduler.schedule", Mock(side_effect=AssertionError("UI scheduled tasks")))
+    monkeypatch.setattr("ScrapingServer.Validator.Validator.filter_expired_tasks", Mock(side_effect=AssertionError("UI expired rows")))
+    monkeypatch.setattr("WebServer.Scheduler.scheduler.BranchAndBoundScheduler.schedule", Mock(side_effect=AssertionError("UI scheduled tasks")))
     return env
 
 
@@ -258,7 +262,7 @@ def test_fresh_crawlers_use_concrete_owner_session_loaders(personal_crawl_enviro
 def test_portal_needs_no_llm_or_moodle_session(personal_crawl_environment, monkeypatch):
     env = personal_crawl_environment
     env.user.moodle_session = None
-    monkeypatch.setitem(sys.modules, "DataProcessor.Parser.Parser", None)
+    monkeypatch.setitem(sys.modules, "ScrapingServer.Parser.Parser", None)
     result = run_personal_crawl(env.user, "PRIVATE-TOKEN", {"Portal"})
     assert tuple(result) == (1, 1)
     assert result.failed_sources == ()
@@ -268,7 +272,7 @@ def test_portal_needs_no_llm_or_moodle_session(personal_crawl_environment, monke
 def test_portal_can_start_from_saved_credentials_without_session(personal_crawl_environment, monkeypatch):
     env = personal_crawl_environment
     env.user.portal_session = None
-    monkeypatch.setattr("DataProcessor.Crawler.PortalCrawler.APP_ROLE", None)
+    monkeypatch.setattr("ScrapingServer.Crawler.PortalCrawler.APP_ROLE", None)
     result = run_personal_crawl(env.user, "PRIVATE-TOKEN", {"Portal"})
     assert tuple(result) == (1, 1)
     assert env.login_fields == [env.user.portal_username, env.user.portal_password]
@@ -290,7 +294,7 @@ def test_portal_persists_despite_moodle_failure(personal_crawl_environment, fail
 
 
 def test_all_sources_fail_with_safe_diagnostics(personal_crawl_environment, caplog, capsys):
-    from client.core.personal_crawl import PersonalCrawlError
+    from WebServer.Website.core.personal_crawl import PersonalCrawlError
 
     env = personal_crawl_environment
     env.fail_fetch.update({"Portal", "Moodle"})
@@ -306,14 +310,14 @@ def test_all_sources_fail_with_safe_diagnostics(personal_crawl_environment, capl
 
 @pytest.mark.parametrize("stage", ["read stored tasks", "deduplicate", "save tasks", "save connection status"])
 def test_processing_failures_have_safe_stage_diagnostics(personal_crawl_environment, stage, monkeypatch, caplog):
-    from client.core.personal_crawl import PersonalCrawlError
+    from WebServer.Website.core.personal_crawl import PersonalCrawlError
     from unittest.mock import Mock
 
     env = personal_crawl_environment
     failing = Mock(side_effect=ValueError("PRIVATE-TASK-CONTENT PRIVATE-TOKEN"))
     target = {
         "read stored tasks": "Database.Repository.user_task_repository.UserTaskRepository.get_tasks",
-        "deduplicate": "DataProcessor.Validator.Validator.deduplicate_task",
+        "deduplicate": "ScrapingServer.Validator.Validator.deduplicate_task",
         "save tasks": "Database.Repository.user_task_repository.UserTaskRepository.save_tasks",
         "save connection status": "Database.Repository.user_repository.UserRepository.update_user",
     }[stage]
@@ -326,9 +330,9 @@ def test_processing_failures_have_safe_stage_diagnostics(personal_crawl_environm
 
 @pytest.mark.parametrize("moodle", ["disabled", "fetch", "parse"])
 def test_backend_crawl_then_supabase_refresh_exposes_new_owner_task(personal_crawl_environment, monkeypatch, moodle):
-    from client.core.live_backend import LiveBackend
-    from client.core.models import ClientUser
-    from client.core.controller import ClientController
+    from WebServer.Website.core.live_backend import LiveBackend
+    from WebServer.Website.core.models import ClientUser
+    from WebServer.Website.core.controller import ClientController
     from datetime import date
 
     env = personal_crawl_environment

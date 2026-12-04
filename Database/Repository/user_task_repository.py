@@ -1,6 +1,6 @@
 import requests
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 from Database.Repository.task_repository import TaskRepository
 
 

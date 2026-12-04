@@ -11,20 +11,20 @@ from typing import Any
 
 from requests import HTTPError, RequestException
 
-from client.core.backend import AuthenticationError, ClientBackend, RegistrationError, SessionExpiredError, bridge_task_load
-from client.core.models import (
+from WebServer.Website.core.backend import AuthenticationError, ClientBackend, RegistrationError, SessionExpiredError, bridge_task_load
+from WebServer.Website.core.models import (
     ClientUser,
     ConnectionStatus,
     ScheduleViewData,
     SyncResult,
     TaskDraft,
 )
-from client.core.schedule_service import (
+from WebServer.Website.core.schedule_service import (
     apply_draft_to_task,
     build_schedule_view_data,
     normalize_drl,
 )
-from client.core.source_preferences import ALL_SOURCE_NAMES
+from WebServer.Website.core.source_preferences import ALL_SOURCE_NAMES
 
 
 logger = logging.getLogger(__name__)
@@ -186,7 +186,7 @@ class LiveBackend(ClientBackend):
         self, user: ClientUser, current_password: str, new_password: str
     ) -> SyncResult:
         from Database.auth import sign_in
-        from client.core.account_auth import update_password
+        from WebServer.Website.core.account_auth import update_password
 
         try:
             auth_result = await asyncio.to_thread(
@@ -211,7 +211,7 @@ class LiveBackend(ClientBackend):
         return tasks
 
     async def _read_tasks(self, user: ClientUser):
-        from DataProcessor.Standardization.Task import Task
+        from ScrapingServer.Standardization.Task import Task
         from Database.Repository.task_repository import TaskRepository
         from Database.Repository.user_task_repository import UserTaskRepository
 
@@ -491,8 +491,8 @@ class LiveBackend(ClientBackend):
         from datetime import datetime
         from zoneinfo import ZoneInfo
 
-        from DataProcessor.Standardization.BaseTask import DateDayTime, Location
-        from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+        from ScrapingServer.Standardization.BaseTask import DateDayTime, Location
+        from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
         tz = ZoneInfo("Asia/Ho_Chi_Minh")
         kind = task.kind
@@ -600,7 +600,7 @@ class LiveBackend(ClientBackend):
     async def run_schedule(
         self, user: ClientUser, week_anchor: date | None = None
     ) -> ScheduleViewData:
-        from DataProcessor.Standardization.Task import Task
+        from ScrapingServer.Standardization.Task import Task
 
         visible_tasks = await self.get_tasks(user)
         task_models = [
@@ -730,7 +730,7 @@ class LiveBackend(ClientBackend):
 
         clean_url = calendar_url.strip()
         if clean_url:
-            from client.core.moodle_ical import (
+            from WebServer.Website.core.moodle_ical import (
                 MoodleCalendarError,
                 load_moodle_calendar,
             )
@@ -1005,7 +1005,7 @@ class LiveBackend(ClientBackend):
 
         from playwright.sync_api import Error as PlaywrightError
 
-        from client.core.personal_crawl import capture_moodle_session
+        from WebServer.Website.core.personal_crawl import capture_moodle_session
         from Database.Repository.user_repository import UserRepository
 
         async with lock:
@@ -1068,7 +1068,7 @@ class LiveBackend(ClientBackend):
         self._disabled_sources[user.id] = set() if enabled else set(ALL_SOURCE_NAMES)
 
     async def sync(self, user: ClientUser, scope: str = "all") -> SyncResult:
-        from client.core.personal_crawl import PersonalCrawlError, log_crawl_failure, run_personal_crawl
+        from WebServer.Website.core.personal_crawl import PersonalCrawlError, log_crawl_failure, run_personal_crawl
 
         backend_user = self._users.get(user.id)
         access_token = self._access_tokens.get(user.id)
@@ -1151,7 +1151,7 @@ class LiveBackend(ClientBackend):
         from Database.Repository.task_repository import TaskRepository
         if user is None:
             public = await asyncio.to_thread(TaskRepository().get_tasks, None)
-            from client.core.backend import task_load
+            from WebServer.Website.core.backend import task_load
             return task_load((("public", public),), set())
         token = self._access_tokens.get(user.id)
         if not token or not user.id:

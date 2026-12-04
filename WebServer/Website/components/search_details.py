@@ -4,7 +4,7 @@ import json
 
 from nicegui import ui
 
-from client.components.task_panel import render_record_details
+from WebServer.Website.components.task_panel import render_record_details
 
 
 class SearchDetailsDialog:

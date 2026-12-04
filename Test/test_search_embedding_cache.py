@@ -6,14 +6,20 @@ import threading
 from dataclasses import replace
 from datetime import date
 from unittest.mock import AsyncMock
+import sys
+from pathlib import Path
 
-from academic_search import SearchSnapshot
-from academic_search.semantic import HybridSearch
-from client.core.backend import SessionExpiredError, TaskLoad
-from client.core.controller import ClientController
-from client.core.mock_backend import MockBackend
-from client.core.models import ClientUser
-from fixtures.search_semantic.run_keyword import load_inputs
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from WebServer.Searcher.academic_search import SearchSnapshot
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+from WebServer.Website.core.backend import SessionExpiredError, TaskLoad
+from WebServer.Website.core.controller import ClientController
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.core.models import ClientUser
+from WebServer.Searcher.fixtures.search_semantic.run_keyword import load_inputs
 
 
 import pytest

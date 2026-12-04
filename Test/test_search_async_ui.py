@@ -3,6 +3,12 @@ import re
 import pytest
 from playwright.sync_api import expect, sync_playwright
 from search_ui_support import APP, PUBLIC, PERSONAL, OFF_MONTH, serve_ui, submit, close_details, open_search
+from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 pytestmark = pytest.mark.search_browser
 
@@ -14,8 +20,8 @@ def assert_neutral(page):
 
 CONTROLLED_APP=APP.replace('backend = CountingBackend','''
 import threading
-from academic_search.semantic import HybridSearch
-import client.core.controller as controller_module
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+import WebServer.Website.core.controller as controller_module
 finish=threading.Event()
 mode='ok'
 class ControlledEncoder:
@@ -129,8 +135,8 @@ def test_pending_empty_and_failure_feedback_is_neutral(tmp_path):
 def test_pending_inference_keeps_ui_responsive_and_discards_old_account(tmp_path):
     code = APP.replace('backend = CountingBackend', '''
 import threading
-from academic_search.semantic import HybridSearch
-import client.core.controller as controller_module
+from WebServer.Searcher.academic_search.semantic import HybridSearch
+import WebServer.Website.core.controller as controller_module
 release = threading.Event()
 class DelayedEncoder:
     def encode(self, texts):

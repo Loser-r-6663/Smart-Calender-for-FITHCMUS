@@ -4,7 +4,7 @@ from datetime import timedelta, timezone
 
 from nicegui import background_tasks, ui
 
-from academic_search import SearchFilterError, search_records
+from WebServer.Searcher.academic_search import SearchFilterError, search_records
 
 VN_TZ = timezone(timedelta(hours=7))
 WEEKDAYS = dict(zip(("T2", "T3", "T4", "T5", "T6", "T7", "CN"),

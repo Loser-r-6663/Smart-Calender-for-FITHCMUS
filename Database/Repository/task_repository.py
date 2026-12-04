@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 from typing import Any
 import requests
 
-from DataProcessor.Standardization.BaseTask import DateDayTime
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask, VN_TZ
+from ScrapingServer.Standardization.BaseTask import DateDayTime
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask, VN_TZ
 from Database.Repository.base import BaseSupabaseClient
 
 

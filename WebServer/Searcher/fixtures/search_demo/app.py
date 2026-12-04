@@ -1,4 +1,4 @@
-"""Run the existing NiceGUI client with a fixed fictional Search dataset."""
+"""Run the existing NiceGUI WebServer.Website with a fixed fictional Search dataset."""
 
 import json
 import os
@@ -7,12 +7,12 @@ from tempfile import TemporaryDirectory
 
 from nicegui import ui
 
-from client.config import AppConfig
-from client.core.mock_backend import MockBackend
-from client.pages.calendar import register_calendar_page
-from client.pages.login import register_login_page
-from client.pages.settings import register_settings_page
-from client.pages.signup import register_signup_page
+from WebServer.Website.config import AppConfig
+from WebServer.Website.core.mock_backend import MockBackend
+from WebServer.Website.pages.calendar import register_calendar_page
+from WebServer.Website.pages.login import register_login_page
+from WebServer.Website.pages.settings import register_settings_page
+from WebServer.Website.pages.signup import register_signup_page
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
         fixture=Path(directory)/'tasks.json'
         fixture.write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
         backend=MockBackend(fixture)
-        ui.add_css(Path('client/static/styles.css'),shared=True)
+        ui.add_css(Path('WebServer/Website/static/styles.css'),shared=True)
         register_login_page(backend,config)
         register_signup_page(backend,config)
         register_calendar_page(backend,config)

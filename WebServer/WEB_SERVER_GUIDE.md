@@ -2,7 +2,7 @@
 
 Tài liệu này hướng dẫn triển khai **web client live** bằng Docker trên máy chủ
 có hỗ trợ Docker. Web client dùng NiceGUI, Supabase và mã crawler chung trong
-`DataProcessor`.
+`ScrapingServer`.
 
 ## 1. Kiến trúc triển khai
 
@@ -10,7 +10,7 @@ có hỗ trợ Docker. Web client dùng NiceGUI, Supabase và mã crawler chung 
   `CLIENT_MODE=live`, bind `0.0.0.0:8080` và đặt `APP_ROLE=SERVER`.
 - Task công khai được đọc từ Supabase. Nút **Run personal crawl** chỉ chạy
   Portal/Moodle cho tài khoản hiện tại; nó không chạy public crawl.
-- Public crawl là workload riêng, cần triển khai Apify Actor bằng `server.py`.
+- Public crawl là workload riêng, cần triển khai Apify Actor bằng `ScrapingServer/server.py`.
   Không cần chạy Actor trong container web.
 - Hướng dẫn chi tiết cho Actor nằm trong
   [PUBLIC_CRAWLER_GUIDE.md](./PUBLIC_CRAWLER_GUIDE.md).
@@ -57,7 +57,7 @@ GEMINI_API_KEY=<gemini-api-key>
   các lần restart; thay key sẽ làm các phiên browser hiện tại mất hiệu lực.
 - `SUPABASE_ENCRYPTION_KEY` cần có để lưu/đọc credentials và session Portal/
   Moodle đã mã hóa.
-- `GEMINI_API_KEY` cần cho bước phân tích task Moodle qua `DataProcessor`.
+- `GEMINI_API_KEY` cần cho bước phân tích task Moodle qua `ScrapingServer`.
 - `SUPABASE_SECRET_KEY`/service-role key **không cần** cho web client. Chỉ cấu
   hình quyền cao hơn ở môi trường Actor riêng khi Actor thực sự cần.
 - `CLIENT_RELOAD` không nên bật trong production.

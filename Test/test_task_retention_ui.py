@@ -1,22 +1,29 @@
-from test_search_ui import close_search
-from test_search_ui import open_search
 """Actual NiceGUI open/Sync through paginated Supabase originals, without SQLite."""
 
 import pytest
 from playwright.sync_api import expect
-from test_search_ui import APP, OFF_MONTH, page, serve_ui, fictional_tasks, submit, choose, close_details
+import sys
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from Test.test_search_ui import close_search
+from Test.test_search_ui import open_search
+from Test.test_search_ui import APP, OFF_MONTH, page, serve_ui, fictional_tasks, submit, choose, close_details
 
 pytestmark = pytest.mark.search_browser
 
 OWNER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 PERSONAL = "personal:66666666-6666-4666-8666-666666666666"
 LIVE_SETUP = r"""
-from client.core.live_backend import LiveBackend
-from DataProcessor.Standardization.User import User
-from Scheduler.scheduler import BranchAndBoundScheduler
+from WebServer.Website.core.live_backend import LiveBackend
+from ScrapingServer.Standardization.User import User
+from WebServer.Scheduler.scheduler import BranchAndBoundScheduler
 from Database.Repository.user_task_repository import UserTaskRepository
 from Database.Repository.task_repository import TaskRepository
-import client.core.personal_crawl as personal_crawl
+import WebServer.Website.core.personal_crawl as personal_crawl
 import requests
 import sqlite3
 
