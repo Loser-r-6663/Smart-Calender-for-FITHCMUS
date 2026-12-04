@@ -1,4 +1,8 @@
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap");
+
 :root {
+  --font-ui: "Aptos", "Segoe UI", Arial, sans-serif;
+  --font-heading: Georgia, "Times New Roman", serif;
   --paper: #f5f4f0;
   --surface: #ffffff;
   --surface-soft: #faf9f6;
@@ -25,12 +29,17 @@
   --radius: 9px;
 }
 
+html[lang="vi"] {
+  --font-ui: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  --font-heading: var(--font-ui);
+}
+
 * { box-sizing: border-box; }
 
 html, body {
   background: var(--paper);
   color: var(--ink);
-  font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-ui);
   font-size: 16px;
 }
 
@@ -75,10 +84,12 @@ body { margin: 0; }
 .account-name { font-weight: 650; padding: 6px 10px 10px; }
 
 /* Login */
+.nicegui-content:has(> .login-page) { padding: 0; }
 .login-page {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(380px, 0.95fr);
-  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
 }
 
 .login-intro {
@@ -92,16 +103,31 @@ body { margin: 0; }
 
 .login-brand { align-items: center; display: flex; font-size: 1rem; font-weight: 700; gap: 10px; }
 .login-features { margin-top: clamp(70px, 12vh, 130px); }
-.feature-row { min-height: 58px; }
+.feature-row { flex-wrap: nowrap; min-height: 58px; }
 .feature-row > .q-icon { margin-top: 2px; }
 .feature-row.feature-class > .q-icon { color: #bdb2dc; }
 .feature-row.feature-assignment > .q-icon { color: #dfb46f; }
 .feature-row.feature-event > .q-icon { color: #70b79b; }
 .feature-title { font-size: 1rem; font-weight: 700; }
 .feature-copy { color: #c7c9cf; font-size: 0.9rem; line-height: 1.5; }
-.login-form-wrap { align-items: center; display: flex; justify-content: center; padding: 40px; }
+.login-form-wrap {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  padding: 72px 40px 40px;
+  position: relative;
+}
+
+.auth-language-corner { position: absolute; top: 24px; right: 24px; }
+.language-picker { flex: 0 0 auto; min-width: 148px; }
+.language-picker .q-field__control { background: var(--surface); border-radius: 8px; }
+.language-picker .q-field__control::before { border-color: var(--line-strong); }
+.language-picker .q-field__prepend,
+.language-picker .q-field__append { color: var(--ink-soft); }
+.language-picker .q-field__prepend .q-icon { font-size: 18px; }
+.language-picker .q-field__native { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .login-card { background: transparent !important; box-shadow: none !important; gap: 18px; max-width: 430px; padding: 20px; width: 100%; }
-.form-title { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 600; }
+.form-title { font-family: var(--font-heading); font-size: 2rem; font-weight: 600; }
 .form-subtitle { color: var(--ink-soft); margin-bottom: 12px; }
 .login-button { background: var(--primary) !important; border-radius: 7px; font-weight: 700; height: 46px; margin-top: 6px; }
 .login-error { color: var(--danger); font-size: 0.86rem; }
@@ -116,7 +142,7 @@ body { margin: 0; }
 .app-main { margin: 0 auto; max-width: 1440px; padding: 36px 24px 56px; width: 100%; }
 .summary-row { margin-bottom: 22px; }
 .page-eyebrow, .eyebrow { color: var(--ink-soft); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.page-title { font-family: Georgia, "Times New Roman", serif; font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+.page-title { font-family: var(--font-heading); font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
 .summary-stats { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .summary-groups { gap: 10px; }
 .summary-stat { align-items: center; display: flex; gap: 7px; padding: 10px 14px; }
@@ -132,7 +158,7 @@ body { margin: 0; }
 
 .calendar-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .calendar-toolbar { border-bottom: 1px solid var(--line); min-height: 64px; padding: 12px 18px; }
-.month-label { font-family: Georgia, "Times New Roman", serif; font-size: 1.12rem; font-weight: 600; min-width: 145px; text-align: center; }
+.month-label { font-family: var(--font-heading); font-size: 1.12rem; font-weight: 600; min-width: 145px; text-align: center; }
 .today-button { border: 1px solid var(--line); border-radius: 6px; color: var(--ink-soft); font-size: 0.82rem; margin-left: 8px; }
 
 .filter-row { border-bottom: 1px solid var(--line); min-height: 58px; padding: 9px 18px; }
@@ -176,7 +202,7 @@ body { margin: 0; }
 
 /* Selected day panel */
 .task-panel { align-self: start; background: var(--surface-soft); border-left: 1px solid var(--line); max-height: calc(100vh - 66px); min-height: 650px; overflow-y: auto; padding: 26px 22px; position: sticky; top: 66px; }
-.selected-date { font-family: Georgia, "Times New Roman", serif; font-size: 1.42rem; font-weight: 600; margin-top: 4px; }
+.selected-date { font-family: var(--font-heading); font-size: 1.42rem; font-weight: 600; margin-top: 4px; }
 .selected-count { color: var(--ink-soft); font-size: 0.78rem; margin-top: 2px; }
 .selected-list { margin-top: 20px; }
 .selected-item { align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; display: flex; font: inherit; gap: 10px; padding: 10px 11px; text-align: left; width: 100%; }
@@ -208,7 +234,7 @@ body { margin: 0; }
 /* Agenda */
 .agenda-list { padding: 28px; }
 .agenda-day { width: 100%; }
-.agenda-date { border-bottom: 1px solid var(--line); font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; padding-bottom: 8px; }
+.agenda-date { border-bottom: 1px solid var(--line); font-family: var(--font-heading); font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; padding-bottom: 8px; }
 .agenda-item { align-items: center; background: transparent; border: 0; border-bottom: 1px solid #eceae5; cursor: pointer; display: flex; font: inherit; gap: 12px; padding: 12px 4px; text-align: left; width: 100%; }
 .agenda-item:hover { background: var(--surface-soft); }
 .agenda-marker { border-radius: 3px; display: block; height: 32px; width: 4px; }
@@ -220,13 +246,15 @@ body { margin: 0; }
 .settings-main { margin: 0 auto; max-width: 1080px; padding: 48px 24px 70px; width: 100%; }
 .settings-subtitle { color: var(--ink-soft); margin-top: 4px; }
 .settings-section { margin-top: 38px; }
-.settings-section-title { font-family: Georgia, "Times New Roman", serif; font-size: 1.18rem; font-weight: 600; margin-bottom: 12px; }
+.settings-section-title { font-family: var(--font-heading); font-size: 1.18rem; font-weight: 600; margin-bottom: 12px; }
 .connection-card, .account-card, .data-card { align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; gap: 14px; padding: 16px; }
+.language-setting { justify-content: space-between; }
+.connection-card { width: 100%; }
 .connection-icon { align-items: center; background: var(--primary-soft); border-radius: 7px; color: var(--primary); display: flex; height: 42px; justify-content: center; width: 42px; }
 .connection-name { font-size: 0.9rem; font-weight: 700; }
 .connection-copy { color: var(--ink-soft); font-size: 0.78rem; }
 .q-badge.status-connected { background: var(--positive) !important; color: white !important; }
-.q-badge.status-configured { background: var(--positive-soft) !important; color: var(--positive-deep) !important; }
+.q-badge.status-configured { background: var(--primary-soft) !important; color: #4b3d6e !important; }
 .q-badge.status-neutral { background: #ecebea !important; color: var(--ink-soft) !important; }
 .status-warning { background: var(--assignment-soft); color: var(--assignment); }
 .connection-controls { flex: 0 0 auto; }
@@ -264,12 +292,15 @@ body { margin: 0; }
 }
 
 @media (max-width: 760px) {
-  .app-header { height: 60px; padding: 0 14px; }
+  .app-header { flex-wrap: nowrap; height: 60px; padding: 0 14px; }
   .brand-kicker, .nav-link, .mock-badge { display: none; }
-  .sync-button .q-btn__content span { display: none; }
+  .header-nav { flex-wrap: nowrap; }
+  .sync-button .q-btn__content .block { display: none; }
+  .sync-button .q-icon { margin-right: 0; }
   .login-page { grid-template-columns: 1fr; }
   .login-intro { display: none; }
-  .login-form-wrap { min-height: 100vh; padding: 24px; }
+  .login-form-wrap { min-height: 100dvh; padding: 72px 24px 24px; }
+  .auth-language-corner { top: 16px; right: 16px; }
   .app-main { padding: 24px 10px 40px; }
   .summary-row { align-items: stretch; flex-direction: column; }
   .summary-groups { align-items: stretch; flex-direction: column; width: 100%; }
@@ -285,6 +316,7 @@ body { margin: 0; }
   .day-cell { min-height: 105px; }
   .settings-main { padding: 30px 14px 50px; }
   .connection-card, .account-card, .data-card { align-items: flex-start; }
+  .data-card.language-setting { align-items: center; }
   .connection-card { flex-wrap: wrap; }
   .account-card { flex-wrap: wrap; }
   .account-card .connection-action { margin-left: 56px; }
@@ -319,7 +351,7 @@ body { margin: 0; }
   padding: 16px 20px 18px;
 }
 .schedule-week-title {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 600;
 }

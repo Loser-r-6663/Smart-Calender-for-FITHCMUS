@@ -41,7 +41,7 @@ def render_header(
                     icon="sync",
                     on_click=on_refresh,
                 ).props(
-                    "flat no-caps"
+                    f'flat no-caps aria-label="{tr("Refresh tasks")}"'
                 ).classes("sync-button")
                 with ui.button(icon="person").props(f'round flat aria-label="{tr("Account menu")}"').classes("account-button"):
                     with ui.menu().classes("account-menu"):

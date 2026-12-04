@@ -4,7 +4,8 @@ from dataclasses import asdict
 
 from nicegui import app, ui
 
-from client.components.auth_intro import render_auth_intro, render_auth_language_toggle
+from client.components.auth_intro import render_auth_intro
+from client.components.language_picker import render_language_picker
 from client.config import AppConfig
 from client.core.backend import ClientBackend, RegistrationError
 from client.core.models import ClientUser
@@ -41,8 +42,9 @@ def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:
             intro()
 
             with ui.element("section").classes("login-form-wrap"):
+                with ui.element("div").classes("auth-language-corner"):
+                    render_language_picker(update_language)
                 with ui.card().classes("login-card"):
-                    render_auth_language_toggle(update_language)
                     title = ui.label(tr("Create account")).classes("form-title")
                     subtitle = ui.label(tr("Set up your Smart Calendar login.")).classes(
                         "form-subtitle"
