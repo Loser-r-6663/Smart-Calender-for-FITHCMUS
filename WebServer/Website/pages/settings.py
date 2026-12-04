@@ -5,17 +5,15 @@ from datetime import datetime
 from nicegui import app, ui
 
 from WebServer.Website.components.header import render_header
+from WebServer.Website.components.language_picker import render_language_picker
 from WebServer.Website.config import AppConfig
 from WebServer.Website.core.backend import ClientBackend, SessionExpiredError
 from WebServer.Website.core.models import ClientUser
 from WebServer.Website.core.source_preferences import SOURCE_GROUPS
 from WebServer.Website.i18n import (
-    LANGUAGES,
     clear_auth_session,
-    current_language,
     format_date,
     set_document_language,
-    set_language,
     tr,
 )
 from WebServer.Website.theme import apply_theme
@@ -98,11 +96,9 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
 
         last_updated_label: ui.label
 
-        async def change_language(event) -> None:
-            set_language(event.value)
-            set_document_language()
+        def refresh_language() -> None:
             refresh_header()
-            await settings_content.refresh()
+            settings_content.refresh()
 
         @ui.refreshable
         def settings_content() -> None:
@@ -443,7 +439,7 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                                 ui.label(tr(name)).classes("connection-name")
                                 ui.label(copy).classes("connection-copy")
                             with ui.row().classes("connection-controls items-center gap-2"):
-                                ui.badge(status_text).classes(status_class)
+                                ui.badge(status_text, color=None).classes(status_class)
                                 ui.button(
                                     (
                                         tr("Update Portal session")
@@ -468,13 +464,9 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 )
 
                 with ui.element("section").classes("settings-section"):
-                    with ui.element("article").classes("data-card gap-3 wrap"):
+                    with ui.element("article").classes("data-card language-setting"):
                         ui.label(tr("Language")).classes("connection-name")
-                        ui.toggle(
-                            LANGUAGES,
-                            value=current_language(),
-                            on_change=change_language,
-                        ).props(f'no-caps unelevated color=positive aria-label="{tr("Language")}"')
+                        render_language_picker(refresh_language)
 
                 with ui.element("section").classes("settings-section"):
                     ui.label(tr("Calendar account")).classes("settings-section-title")
