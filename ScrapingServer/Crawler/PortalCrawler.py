@@ -4,10 +4,10 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 
-from DataProcessor.Standardization.User import User
-from DataProcessor.Standardization.BaseTask import Location, DateDayTime
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import RawTask
-from DataProcessor.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
+from ScrapingServer.Standardization.User import User
+from ScrapingServer.Standardization.BaseTask import Location, DateDayTime
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import RawTask
+from ScrapingServer.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
 
 APP_ROLE = os.environ.get("APP_ROLE")
 
@@ -89,7 +89,7 @@ class PortalCrawler(PlaywrightCrawler):
                 if APP_ROLE == "SERVER" or self.state_key is None:
                     self.state.update(context.storage_state())
                 else:
-                    state_file = Path("DataProcessor/Crawler/State") / f"{self.state_key}.json"
+                    state_file = Path("ScrapingServer/Crawler/State") / f"{self.state_key}.json"
                     state_file.parent.mkdir(parents=True, exist_ok=True)
                     self.state.update(context.storage_state(path=str(state_file)))
         finally:

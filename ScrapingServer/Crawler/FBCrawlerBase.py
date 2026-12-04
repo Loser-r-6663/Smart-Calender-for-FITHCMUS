@@ -2,8 +2,8 @@ import os
 from dotenv import load_dotenv
 from urllib.parse import urlparse, urljoin
 
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import RawTask
-from DataProcessor.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import RawTask
+from ScrapingServer.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
 
 LOGIN_NOTIFICATION = 'xpath=//form[contains(@id,"login_popup_cta_form")]'
 POST_SELECTOR = 'xpath=//div[contains(@role,"main")]/div[2]/div/div[2]/div/div[2]/div[not(@class)]/div'
@@ -70,7 +70,7 @@ class FBCrawler(PlaywrightCrawler):
             page.wait_for_selector('xpath=//div[not(@aria-hidden) and contains(@role,"button") and (contains(@aria-label,"Thông báo") or contains(@aria-label,"Notifications"))]',timeout=300000)
             
             # Store state file and close browser
-            state_file = f"DataProcessor/Crawler/State/{self.state_key}.json"
+            state_file = f"ScrapingServer/Crawler/State/{self.state_key}.json"
             self.state.update(context.storage_state(path=state_file))
             browser.close()
     

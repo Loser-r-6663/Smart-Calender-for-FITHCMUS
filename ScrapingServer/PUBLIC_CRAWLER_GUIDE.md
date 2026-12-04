@@ -6,7 +6,7 @@ bằng Gemini và lưu vào bảng `tasks` trên Supabase. Đây là workload ri
 
 ## 1. Nguồn dữ liệu
 
-`DataProcessor.TaskCreator` định nghĩa các nguồn public gồm website FIT, HCMUS,
+`ScrapingServer.TaskCreator` định nghĩa các nguồn public gồm website FIT, HCMUS,
 Phòng Công tác sinh viên và các trang Facebook của trường/khoa. Mỗi nguồn có
 thể gặp lỗi riêng; lỗi crawl một nguồn được ghi log và các nguồn sau vẫn được
 thử.
@@ -16,7 +16,7 @@ Apify, các mốc này được giữ trong Key-Value Store tên `History`.
 
 ## 2. Chạy bằng Apify (khuyến nghị)
 
-Apify Actor dùng `Dockerfile` và `server.py` tại thư mục gốc. Cần cài Apify CLI
+Apify Actor dùng `Dockerfile` tại thư mục gốc và `server.py` trong thư mục `ScrapingServer`. Cần cài Apify CLI
 và đăng nhập CLI vào tài khoản Apify:
 
 ```sh
@@ -93,7 +93,7 @@ python server.py
 ```
 
 `server.py` chạy `main(mode="public")` khi được gọi trực tiếp. Ở local,
-crawler lưu history vào `DataProcessor/Crawler/History/` thay vì Apify
+crawler lưu history vào `ScrapingServer/Crawler/History/` thay vì Apify
 Key-Value Store. Giữ thư mục này nếu muốn lần chạy sau tiếp tục từ bài mới;
 xóa history sẽ khiến crawler quét lại các bài cũ và tăng số request/API calls.
 
@@ -127,7 +127,7 @@ giới hạn của nền tảng.
 ## 6. Phạm vi không thuộc public crawler
 
 - Portal và Moodle là personal sources; chúng được chạy riêng theo người dùng
-  qua web client/`DataProcessor`, không thuộc mode `public`.
+  qua web client/`ScrapingServer`, không thuộc mode `public`.
 - Public crawler không mở giao diện lịch và không phục vụ HTTP request.
 - `Dockerfile.web` dành cho web client; public crawler dùng `Dockerfile` và
   Apify Actor.

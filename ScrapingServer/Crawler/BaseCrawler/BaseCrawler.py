@@ -4,10 +4,10 @@ import html2text
 from pathlib import Path
 from contextlib import contextmanager
 
-from DataProcessor.Standardization.RawTask import RawTask
+from ScrapingServer.Standardization.RawTask import RawTask
 from playwright.sync_api import Page, BrowserContext, Browser
 from bs4 import BeautifulSoup
-from DataProcessor.utils.apify_storage import *
+from ScrapingServer.utils.apify_storage import *
 
 
 # HTML2Text configuration

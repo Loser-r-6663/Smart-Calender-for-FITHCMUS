@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from DataProcessor.Standardization.BaseTask import BaseTask, Location, DateDayTime
+from ScrapingServer.Standardization.BaseTask import BaseTask, Location, DateDayTime
 
 
 class RawTask(BaseTask):

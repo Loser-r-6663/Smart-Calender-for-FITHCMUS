@@ -2,9 +2,9 @@ import os
 import json
 from datetime import datetime
 
-from DataProcessor.Standardization.User import User
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import RawTask
-from DataProcessor.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
+from ScrapingServer.Standardization.User import User
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import RawTask
+from ScrapingServer.Crawler.BaseCrawler.PlaywrightCrawler import PlaywrightCrawler
 
 APP_ROLE = os.environ.get("APP_ROLE")
 

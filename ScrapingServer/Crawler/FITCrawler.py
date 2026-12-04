@@ -1,5 +1,5 @@
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import RawTask
-from DataProcessor.Crawler.BaseCrawler.BeautifulSoupCrawler import BeautifulSoupCrawler
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import RawTask
+from ScrapingServer.Crawler.BaseCrawler.BeautifulSoupCrawler import BeautifulSoupCrawler
 
 
 class FITCrawler(BeautifulSoupCrawler):

@@ -1,4 +1,4 @@
-from DataProcessor.Crawler.FBCrawlerBase import FBCrawler
+from ScrapingServer.Crawler.FBCrawlerBase import FBCrawler
 
 
 class FBCrawler_VNUHCMUS(FBCrawler):

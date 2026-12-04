@@ -5,8 +5,8 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
-from DataProcessor.Standardization.BaseTask import BaseTask, DateDayTime, Location, TargetAudience
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.BaseTask import BaseTask, DateDayTime, Location, TargetAudience
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 VN_ZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 VALID_PLATFORMS = {

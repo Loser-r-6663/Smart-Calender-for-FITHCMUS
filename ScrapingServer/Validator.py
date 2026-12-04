@@ -2,8 +2,8 @@ import unicodedata
 from datetime import datetime
 from difflib import SequenceMatcher
 
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask, VN_TZ
-from DataProcessor.Standardization.Task import Task
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask, VN_TZ
+from ScrapingServer.Standardization.Task import Task
 
 
 class Validator:

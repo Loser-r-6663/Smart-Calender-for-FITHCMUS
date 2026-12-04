@@ -1,7 +1,7 @@
 import json
 
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import BaseCrawler, RawTask
-from DataProcessor.Crawler.BaseCrawler.BeautifulSoupCrawler import HTTPResponse, urlopen
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import BaseCrawler, RawTask
+from ScrapingServer.Crawler.BaseCrawler.BeautifulSoupCrawler import HTTPResponse, urlopen
 
 
 class OSACrawler(BaseCrawler):

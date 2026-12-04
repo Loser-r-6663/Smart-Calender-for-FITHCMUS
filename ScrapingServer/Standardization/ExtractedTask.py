@@ -2,8 +2,8 @@ from typing import Literal
 from datetime import datetime, timezone, timedelta
 from pydantic import Field, model_validator, field_validator
 
-from DataProcessor.Standardization.BaseTask import BaseTask, TargetAudience, Location, DateDayTime
-from DataProcessor.Standardization.RawTask import RawTask
+from ScrapingServer.Standardization.BaseTask import BaseTask, TargetAudience, Location, DateDayTime
+from ScrapingServer.Standardization.RawTask import RawTask
 
 VN_TZ = timezone(timedelta(hours=7))
 

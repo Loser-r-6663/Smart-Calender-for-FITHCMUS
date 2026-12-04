@@ -7,15 +7,15 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types, errors
 
-from DataProcessor.Standardization.RawTask import RawTask
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.RawTask import RawTask
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
 
 
 class LLMParser:
     def __init__(self):
         load_dotenv()
         api_key = os.getenv("GEMINI_API_KEY")
-        with open("DataProcessor/Parser/prompt.txt", "r", encoding="utf-8") as f:
+        with open("ScrapingServer/Parser/prompt.txt", "r", encoding="utf-8") as f:
             prompt = f.read()
         self.client = genai.Client(api_key=api_key)
         self.config = types.GenerateContentConfig(

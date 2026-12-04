@@ -2,23 +2,23 @@ import os
 import traceback
 from datetime import datetime
 
-from DataProcessor.Standardization.RawTask import RawTask
-from DataProcessor.Standardization.ExtractedTask import ExtractedTask
-from DataProcessor.Standardization.User import User
+from ScrapingServer.Standardization.RawTask import RawTask
+from ScrapingServer.Standardization.ExtractedTask import ExtractedTask
+from ScrapingServer.Standardization.User import User
 
-from DataProcessor.Crawler.BaseCrawler.BaseCrawler import BaseCrawler
-from DataProcessor.Crawler.PortalCrawler import PortalCrawler
-from DataProcessor.Crawler.MoodleCrawler import MoodleCrawler
-from DataProcessor.Crawler.FITCrawler import FITCrawler
-from DataProcessor.Crawler.HCMUSCrawler import HCMUSCrawler
-from DataProcessor.Crawler.OSACrawler import OSACrawler
-from DataProcessor.Crawler.FBCrawlers import *
+from ScrapingServer.Crawler.BaseCrawler.BaseCrawler import BaseCrawler
+from ScrapingServer.Crawler.PortalCrawler import PortalCrawler
+from ScrapingServer.Crawler.MoodleCrawler import MoodleCrawler
+from ScrapingServer.Crawler.FITCrawler import FITCrawler
+from ScrapingServer.Crawler.HCMUSCrawler import HCMUSCrawler
+from ScrapingServer.Crawler.OSACrawler import OSACrawler
+from ScrapingServer.Crawler.FBCrawlers import *
 
 class TaskCreator():
     def __init__(self, user: User | None = None):
         if os.environ.get("APP_ROLE") != "SERVER":
-            os.makedirs("DataProcessor/Crawler/History", exist_ok=True)
-            os.makedirs("DataProcessor/Crawler/State", exist_ok=True)
+            os.makedirs("ScrapingServer/Crawler/History", exist_ok=True)
+            os.makedirs("ScrapingServer/Crawler/State", exist_ok=True)
         
         self.user = user
         self.crawlers = lambda user: {
@@ -64,7 +64,7 @@ class TaskCreator():
             if task.platform == "Portal":
                 tasks = [ExtractedTask.from_raw_task(task)]
             else:
-                from DataProcessor.Parser.Parser import Parser
+                from ScrapingServer.Parser.Parser import Parser
 
                 tasks = [
                     t.update(
