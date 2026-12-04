@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import calendar as month_calendar
 import asyncio
+import logging
 from time import perf_counter
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -14,6 +15,7 @@ from client.core.backend import ClientBackend, SessionExpiredError
 from client.core.models import CalendarItem, ClientState, ClientUser
 
 
+logger = logging.getLogger(__name__)
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 WEEKDAYS = {"T2": 0, "T3": 1, "T4": 2, "T5": 3, "T6": 4, "T7": 5, "CN": 6}
 
@@ -310,11 +312,13 @@ class ClientController:
             self._start_preparation(loaded.snapshot, user)
         except SessionExpiredError:
             if generation == self._generation and self.state.user is user:
+                logger.warning("Calendar task load failed: session expired")
                 self.backend.logout(user)
                 self.state.session_expired = True
                 self.state.error = "Session expired. Sign in again."
         except Exception as exc:
             if generation == self._generation and self.state.user is user:
+                logger.warning("Calendar task load failed: %r", exc)
                 self.state.error = str(exc)
         finally:
             if generation == self._generation:
@@ -617,7 +621,12 @@ class ClientController:
                 elif sched.rejected_items:
                     self.state.schedule_tab = "removed"
         except Exception as exc:
-            if generation == self._generation and self.state.user is user:
+            if (
+                generation == self._generation
+                and schedule_generation == self._schedule_generation
+                and self.state.user is user
+            ):
+                logger.warning("Calendar schedule load failed: %r", exc)
                 self.state.error = str(exc)
         finally:
             if generation == self._generation and schedule_generation == self._schedule_generation:

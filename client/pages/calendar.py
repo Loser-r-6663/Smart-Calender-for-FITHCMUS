@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time
+from functools import partial
 from zoneinfo import ZoneInfo
 
 from nicegui import app, ui
@@ -17,6 +18,7 @@ from client.core.backend import ClientBackend
 from client.core.controller import ClientController
 from client.core.models import ClientUser, TaskDraft
 from client.i18n import clear_auth_session, format_date, set_document_language, tr
+from client.notifications import log_feedback, notify, show_inline_hint
 from client.theme import apply_theme
 
 
@@ -61,17 +63,6 @@ def _shift_month(month: date, offset: int) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def _safe_notify(message: str, *, positive: bool = True) -> None:
-    try:
-        ui.notify(
-            tr(message),
-            type="positive" if positive else "negative",
-            position="bottom-right",
-        )
-    except RuntimeError:
-        pass
-
-
 def _safe_refresh(refreshable_fn) -> None:
     try:
         refreshable_fn.refresh()
@@ -90,6 +81,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             return
 
         user = ClientUser(**stored_user)
+        notify_page = partial(notify, ui.context.client)
 
         async def restore_backend_auth() -> bool:
             restored = await backend.restore_auth_session(
@@ -123,7 +115,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
 
         async def _refresh_data_and_schedule() -> None:
             await load_month()
-            if (
+            if controller.state.error is None and (
                 controller.state.view == "schedule"
                 or controller.state.schedule is not None
             ):
@@ -137,15 +129,16 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
 
         async def refresh_tasks() -> None:
             if not await restore_backend_auth():
+                log_feedback("calendar.refresh", ok=False, detail="Session expired")
                 clear_auth_session()
                 ui.navigate.to("/login")
                 return
             await _refresh_data_and_schedule()
-            _safe_notify(
-                tr("Tasks refreshed from the database.")
-                if controller.state.error is None
-                else tr("Could not refresh tasks from the database."),
-                positive=controller.state.error is None,
+            ok = controller.state.error is None
+            notify_page(
+                "calendar.refresh",
+                ok=ok,
+                message=tr("Tasks refreshed from the database.") if ok else None,
             )
 
         def select_date(selected: date) -> None:
@@ -178,6 +171,9 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             controller.set_view("schedule")
             await controller.load_schedule()
             _safe_refresh(body)
+            if controller.state.error is not None:
+                log_feedback("calendar.schedule.generate", ok=False)
+                return
             if controller.state.schedule is not None:
                 n_sched = len(controller.state.schedule.scheduled_items)
                 n_missing = len(controller.state.schedule.unschedulable)
@@ -186,7 +182,10 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     if n_missing
                     else "Weekly schedule updated ({count} blocks)."
                 )
-                _safe_notify(tr(message, count=n_sched, missing=n_missing))
+                notify_page(
+                    "calendar.schedule.generate",
+                    message=tr(message, count=n_sched, missing=n_missing),
+                )
 
         async def shift_schedule_week(delta: int) -> None:
             new_offset = controller.state.schedule_week_offset + delta
@@ -209,21 +208,36 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 user, task_id, status="rejected"
             )
             await _refresh_data_and_schedule()
-            _safe_notify(result.message, positive=result.ok)
+            notify_page(
+                "calendar.schedule.remove",
+                ok=result.ok,
+                message=tr("Removed from schedule") if result.ok else None,
+                detail=result.message,
+            )
 
         async def restore_task_to_schedule(task_id: str) -> None:
             result = await backend.set_task_schedule_state(
                 user, task_id, status="proposed"
             )
             await _refresh_data_and_schedule()
-            _safe_notify(result.message, positive=result.ok)
+            notify_page(
+                "calendar.schedule.restore",
+                ok=result.ok,
+                message=tr("Restored to schedule candidates") if result.ok else None,
+                detail=result.message,
+            )
 
         async def pin_task_to_schedule(task_id: str) -> None:
             result = await backend.set_task_schedule_state(
                 user, task_id, status="proposed", compulsory=True
             )
             await _refresh_data_and_schedule()
-            _safe_notify(result.message, positive=result.ok)
+            notify_page(
+                "calendar.schedule.pin",
+                ok=result.ok,
+                message=tr("Pinned to schedule") if result.ok else None,
+                detail=result.message,
+            )
 
         async def change_month(offset: int) -> None:
             month = _shift_month(controller.state.visible_month, offset)
@@ -271,7 +285,12 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 drl_dialog.close()
                 await controller.load_schedule()
                 _safe_refresh(body)
-                _safe_notify(result.message, positive=result.ok)
+                notify_page(
+                    "calendar.training_points.save",
+                    ok=result.ok,
+                    message=tr("Training points updated.") if result.ok else None,
+                    detail=result.message,
+                )
 
             with ui.row().classes("justify-end w-full gap-2 mt-2"):
                 ui.button(tr("Cancel"), on_click=drl_dialog.close).props("flat no-caps")
@@ -444,8 +463,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 create_task_error.visible = False
                 clean_title = (task_title.value or "").strip()
                 if not clean_title:
-                    create_task_error.text = tr("Enter a task title.")
-                    create_task_error.visible = True
+                    show_inline_hint(create_task_error, "calendar.task.form", "Enter a task title.")
                     return
 
                 is_rec = bool(recurrence_check.value)
@@ -476,33 +494,37 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                         else None
                     )
                 except ValueError:
-                    create_task_error.text = tr("Enter valid dates and times.")
-                    create_task_error.visible = True
+                    show_inline_hint(create_task_error, "calendar.task.form", "Enter valid dates and times.")
                     return
 
                 if not is_rec and (start_time or end_time) and scheduled_day is None:
-                    create_task_error.text = tr("Choose a date for the start and end times.")
-                    create_task_error.visible = True
+                    show_inline_hint(
+                        create_task_error, "calendar.task.form", "Choose a date for the start and end times."
+                    )
                     return
                 if end_time and not start_time:
-                    create_task_error.text = tr("Enter a start time before the end time.")
-                    create_task_error.visible = True
+                    show_inline_hint(
+                        create_task_error, "calendar.task.form", "Enter a start time before the end time."
+                    )
                     return
                 if start_time and end_time and end_time <= start_time:
-                    create_task_error.text = tr("End time must be after start time.")
-                    create_task_error.visible = True
+                    show_inline_hint(
+                        create_task_error, "calendar.task.form", "End time must be after start time."
+                    )
                     return
                 if due_time and due_day is None:
-                    create_task_error.text = tr("Choose a date for the deadline time.")
-                    create_task_error.visible = True
+                    show_inline_hint(
+                        create_task_error, "calendar.task.form", "Choose a date for the deadline time."
+                    )
                     return
 
                 est_hours: float | None = None
                 if estimated_hours_input.value is not None and estimated_hours_input.value != "":
                     est_hours = float(estimated_hours_input.value)
                     if est_hours <= 0:
-                        create_task_error.text = tr("Estimated hours must be greater than 0.")
-                        create_task_error.visible = True
+                        show_inline_hint(
+                            create_task_error, "calendar.task.form", "Estimated hours must be greater than 0."
+                        )
                         return
 
                 pts: int | None = None
@@ -513,14 +535,17 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 ):
                     pts = int(training_points_input.value)
                     if not (0 <= pts <= 24):
-                        create_task_error.text = tr("Training points must be between 0 and 24.")
-                        create_task_error.visible = True
+                        show_inline_hint(
+                            create_task_error, "calendar.task.form", "Training points must be between 0 and 24."
+                        )
                         return
 
                 drl_cat = (drl_category_select.value or "").strip() or None
                 if pts and pts > 0 and not drl_cat:
-                    create_task_error.text = tr("Select a DRL category (Articles 1–5) when training points > 0.")
-                    create_task_error.visible = True
+                    show_inline_hint(
+                        create_task_error, "calendar.task.form",
+                        "Select a DRL category (Articles 1-5) when training points > 0.",
+                    )
                     return
 
                 campus_val = (campus_select.value or "").strip() or None
@@ -557,6 +582,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 create_task_button.props(add="loading disable")
                 try:
                     was_editing = editing_task_id is not None
+                    event = "calendar.task.update" if was_editing else "calendar.task.create"
                     if editing_task_id:
                         result = await backend.update_task(
                             user,
@@ -566,8 +592,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     else:
                         result = await backend.create_task(user, draft)
                     if not result.ok:
-                        create_task_error.text = tr(result.message)
-                        create_task_error.visible = True
+                        log_feedback(event, ok=False, detail=result.message)
                         return
 
                     editing_task_id = None
@@ -593,7 +618,11 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                         if controller.state.schedule is not None:
                             await controller.load_schedule()
                         _safe_refresh(body)
-                    _safe_notify(result.message, positive=True)
+                    notify_page(
+                        event,
+                        message=tr("Task updated" if was_editing else "Task created"),
+                        detail=result.message,
+                    )
                 finally:
                     create_task_button.props(remove="loading disable")
 
@@ -617,7 +646,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             nonlocal editing_task_id
             item = controller.find_item_by_task_id(task_id)
             if item is None:
-                _safe_notify(tr("Task could not be found."), positive=False)
+                notify_page("calendar.task.open_edit", ok=False, message=tr("Task could not be found."))
                 return
 
             editing_task_id = task_id
@@ -689,14 +718,14 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     try:
                         result = await backend.delete_task(user, task_id)
                         if not result.ok:
-                            _safe_notify(result.message, positive=False)
+                            log_feedback("calendar.task.delete", ok=False, detail=result.message)
                             return
 
                         delete_task_dialog.close()
                         pending_delete_task_id = None
                         controller.state.selected_item_id = None
                         await _refresh_data_and_schedule()
-                        _safe_notify(result.message, positive=True)
+                        notify_page("calendar.task.delete", message=tr("Task deleted"), detail=result.message)
                     finally:
                         delete_task_button.props(remove="loading disable")
 
@@ -708,7 +737,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             nonlocal pending_delete_task_id
             item = controller.find_item_by_task_id(task_id)
             if item is None:
-                _safe_notify(tr("Task could not be found."), positive=False)
+                notify_page("calendar.task.open_delete", ok=False, message=tr("Task could not be found."))
                 return
             pending_delete_task_id = task_id
             delete_task_message.set_text(
@@ -869,7 +898,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     elif controller.state.error:
                         with ui.element("div").classes("error-banner"):
                             ui.icon("error_outline")
-                            ui.label(tr(controller.state.error))
+                            ui.label(tr("Could not update the calendar. Try refreshing."))
 
                     calendar_content()
 

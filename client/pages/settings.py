@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from functools import partial
 
 from nicegui import app, ui
 
@@ -16,6 +17,7 @@ from client.i18n import (
     set_document_language,
     tr,
 )
+from client.notifications import log_feedback, notify, show_inline_hint
 from client.theme import apply_theme
 
 
@@ -30,6 +32,7 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
             return
 
         user = ClientUser(**stored_user)
+        notify_page = partial(notify, ui.context.client)
 
         async def restore_backend_auth() -> bool:
             restored = await backend.restore_auth_session(
@@ -66,25 +69,26 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
         async def refresh_tasks() -> None:
             nonlocal last_refreshed
             if not await restore_backend_auth():
+                log_feedback("settings.refresh", ok=False, detail="Session expired")
                 clear_auth_session()
                 ui.navigate.to("/login")
                 return
             try:
                 await backend.load_tasks(user)
-            except SessionExpiredError:
+            except SessionExpiredError as error:
+                log_feedback("settings.refresh", ok=False, detail=error)
                 clear_auth_session()
                 ui.navigate.to("/login")
+                return
+            except Exception as error:
+                log_feedback("settings.refresh", ok=False, detail=error)
                 return
             last_refreshed = datetime.now().astimezone()
             try:
                 last_updated_label.set_text(last_updated_text())
-                ui.notify(
-                    tr("Tasks refreshed from the database."),
-                    type="positive",
-                    position="bottom-right",
-                )
             except RuntimeError:
                 pass
+            notify_page("settings.refresh", message=tr("Tasks refreshed from the database."))
 
         refresh_header = render_header(
             user,
@@ -122,20 +126,18 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                 password_message.visible = False
 
                 async def submit_password_change() -> None:
+                    event = "settings.password.change"
                     password_message.visible = False
                     if not current_password.value:
-                        password_message.text = tr("Enter your current password.")
-                        password_message.visible = True
+                        show_inline_hint(password_message, event, "Enter your current password.")
                         return
                     if len(new_password.value or "") < 8:
-                        password_message.text = (
-                            tr("New password must contain at least 8 characters.")
+                        show_inline_hint(
+                            password_message, event, "New password must contain at least 8 characters."
                         )
-                        password_message.visible = True
                         return
                     if new_password.value != confirm_password.value:
-                        password_message.text = tr("New passwords do not match.")
-                        password_message.visible = True
+                        show_inline_hint(password_message, event, "New passwords do not match.")
                         return
 
                     save_password_button.props(add="loading disable")
@@ -146,13 +148,16 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                             new_password.value,
                         )
                         if not result.ok:
-                            password_message.text = tr(result.message)
-                            password_message.visible = True
+                            if result.message == "Current password is incorrect":
+                                show_inline_hint(password_message, event, "Current password is incorrect")
+                            else:
+                                log_feedback(event, ok=False, detail=result.message)
                             return
                         current_password.value = ""
                         new_password.value = ""
                         confirm_password.value = ""
                         password_dialog.close()
+                        log_feedback(event, ok=True, detail=result.message)
                         logout()
                     finally:
                         save_password_button.props(remove="loading disable")
@@ -179,7 +184,11 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
 
                 async def save_portal_credentials() -> None:
                     nonlocal status
+                    event = "settings.portal.save_credentials"
                     portal_message.visible = False
+                    if not (portal_username.value or "").strip() or not portal_password.value:
+                        show_inline_hint(portal_message, event, "Enter your Portal ID and password")
+                        return
                     save_portal_button.props(add="loading disable")
                     try:
                         result = await backend.save_portal_credentials(
@@ -188,17 +197,14 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                             portal_password.value or "",
                         )
                         if not result.ok:
-                            portal_message.text = tr(result.message)
-                            portal_message.visible = True
+                            log_feedback(event, ok=False, detail=result.message)
                             return
                         status = await backend.get_connection_status(user)
                         portal_password.value = ""
                         if config.mode != "live":
                             portal_dialog.close()
                         connection_cards.refresh()
-                        ui.notify(
-                            tr(result.message), type="positive", position="bottom-right"
-                        )
+                        notify_page(event, message=tr("Portal credentials saved"), detail=result.message)
                     finally:
                         save_portal_button.props(remove="loading disable")
 
@@ -232,43 +238,43 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                     ).props("outlined readonly autocomplete=off").classes("w-full")
 
                     async def connect_portal_extension() -> None:
+                        event = "settings.portal.pair"
                         portal_message.visible = False
                         portal_pairing_button.props(add="loading disable")
                         try:
                             portal_pairing_code.value = (
                                 await backend.create_session_pairing_code(user)
                             )
-                            portal_message.text = (
-                                tr("Open and sign in to Portal and Moodle, then enter this "
-                                "code in the extension. Refresh Settings after a successful "
-                                "transfer.")
+                            show_inline_hint(
+                                portal_message, event,
+                                "Open and sign in to Portal and Moodle, then enter this "
+                                "code in the extension. Refresh Settings after a successful transfer.",
+                                ok=True,
                             )
-                            portal_message.visible = True
-                        except (RuntimeError, ValueError):
-                            portal_message.text = (
-                                tr("Could not create a pairing code. Sign in again and retry.")
+                        except (RuntimeError, ValueError) as error:
+                            show_inline_hint(
+                                portal_message, event,
+                                "Could not create a pairing code. Sign in again and retry.",
+                                detail=error,
                             )
-                            portal_message.visible = True
                         finally:
                             portal_pairing_button.props(remove="loading disable")
 
                     async def disconnect_portal() -> None:
                         nonlocal status
+                        event = "settings.portal.disconnect"
                         portal_message.visible = False
                         disconnect_portal_button.props(add="loading disable")
                         try:
                             result = await backend.disconnect_portal(user)
                             if not result.ok:
-                                portal_message.text = tr(result.message)
-                                portal_message.visible = True
+                                log_feedback(event, ok=False, detail=result.message)
                                 return
                             status = await backend.get_connection_status(user)
                             portal_pairing_code.value = ""
                             portal_dialog.close()
                             connection_cards.refresh()
-                            ui.notify(
-                                tr(result.message), type="positive", position="bottom-right"
-                            )
+                            notify_page(event, message=tr("Portal disconnected"), detail=result.message)
                         finally:
                             disconnect_portal_button.props(remove="loading disable")
 
@@ -341,45 +347,55 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                     moodle_message.visible = False
                     pairing_button.props(add="loading disable")
                     try:
-                        if config.mode == "live":
+                        if moodle_pairing_code is not None:
                             moodle_pairing_code.value = (
                                 await backend.create_session_pairing_code(user)
                             )
-                            moodle_message.text = (
-                                tr("Enter this code in the extension within 15 minutes.")
+                            show_inline_hint(
+                                moodle_message, "settings.moodle.pair",
+                                "Enter this code in the extension within 15 minutes.",
+                                ok=True,
                             )
-                            moodle_message.visible = True
                         else:
                             result = await backend.connect_moodle(user)
                             if not result.ok:
-                                moodle_message.text = tr(result.message)
-                                moodle_message.visible = True
+                                log_feedback("settings.moodle.connect", ok=False, detail=result.message)
                                 return
                             status = await backend.get_connection_status(user)
                             connection_cards.refresh()
-                            ui.notify(tr(result.message), type="positive", position="bottom-right")
-                    except (RuntimeError, ValueError):
-                        moodle_message.text = tr("Could not create a pairing code. Sign in again and retry.")
-                        moodle_message.visible = True
+                            notify_page(
+                                "settings.moodle.connect",
+                                message=tr("Mock Moodle connection complete"),
+                                detail=result.message,
+                            )
+                    except (RuntimeError, ValueError) as error:
+                        if moodle_pairing_code is None:
+                            log_feedback("settings.moodle.connect", ok=False, detail=error)
+                        else:
+                            show_inline_hint(
+                                moodle_message, "settings.moodle.pair",
+                                "Could not create a pairing code. Sign in again and retry.",
+                                detail=error,
+                            )
                     finally:
                         pairing_button.props(remove="loading disable")
 
                 async def disconnect_moodle() -> None:
                     nonlocal status
+                    event = "settings.moodle.disconnect"
                     moodle_message.visible = False
                     disconnect_moodle_button.props(add="loading disable")
                     try:
                         result = await backend.disconnect_moodle(user)
                         if not result.ok:
-                            moodle_message.text = tr(result.message)
-                            moodle_message.visible = True
+                            log_feedback(event, ok=False, detail=result.message)
                             return
                         status = await backend.get_connection_status(user)
                         if moodle_pairing_code is not None:
                             moodle_pairing_code.value = ""
                         moodle_dialog.close()
                         connection_cards.refresh()
-                        ui.notify(tr(result.message), type="positive", position="bottom-right")
+                        notify_page(event, message=tr("Moodle disconnected"), detail=result.message)
                     finally:
                         disconnect_moodle_button.props(remove="loading disable")
 
@@ -512,12 +528,8 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                     async def update_source(source_name: str, enabled: bool) -> None:
                         try:
                             await backend.set_source_enabled(user, source_name, enabled)
-                        except Exception:
-                            ui.notify(
-                                tr("Could not save this source preference."),
-                                type="negative",
-                                position="bottom-right",
-                            )
+                        except Exception as error:
+                            log_feedback("settings.source.update", ok=False, detail=error)
                             source_list.refresh()
                             return
                         if enabled:
@@ -541,12 +553,8 @@ def register_settings_page(backend: ClientBackend, config: AppConfig) -> None:
                     async def toggle_all_sources(enabled: bool) -> None:
                         try:
                             await backend.set_all_sources_enabled(user, enabled)
-                        except Exception:
-                            ui.notify(
-                                tr("Could not save source preferences."),
-                                type="negative",
-                                position="bottom-right",
-                            )
+                        except Exception as error:
+                            log_feedback("settings.source.update_all", ok=False, detail=error)
                             return
                         disabled_sources.clear()
                         if not enabled:
