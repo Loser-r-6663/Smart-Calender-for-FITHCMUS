@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from nicegui import ui
 
+from WebServer.Website.i18n import format_date, tr
 from WebServer.Website.core.controller import ClientController
 
 
@@ -25,11 +26,11 @@ def render_agenda(
         if not dated and not undated:
             with ui.column().classes("empty-state items-center"):
                 ui.icon("event_busy", size="34px")
-                ui.label("No items match these filters")
+                ui.label(tr("No items match these filters"))
 
         for day in sorted(dated):
             with ui.element("section").classes("agenda-day"):
-                ui.label(day.strftime("%A, %d %B")).classes("agenda-date")
+                ui.label(format_date(day, "%A, %d %B", "{weekday}, %d/%m")).classes("agenda-date")
                 for item in sorted(
                     dated[day], key=lambda entry: entry.start or entry.deadline
                 ):
@@ -53,7 +54,7 @@ def render_agenda(
 
         if undated:
             with ui.element("section").classes("agenda-day"):
-                ui.label("Undated notices").classes("agenda-date")
+                ui.label(tr("Undated notices")).classes("agenda-date")
                 for item in undated:
                     with ui.element("button").classes("agenda-item").on(
                         "click", lambda selected=item: on_select_item(selected.id)
@@ -61,4 +62,4 @@ def render_agenda(
                         ui.element("span").classes(f"agenda-marker kind-{item.kind}")
                         with ui.column().classes("gap-0 items-start"):
                             ui.label(item.title).classes("agenda-title")
-                            ui.label(item.source or "Announcement").classes("agenda-meta")
+                            ui.label(item.source or tr("Announcement")).classes("agenda-meta")

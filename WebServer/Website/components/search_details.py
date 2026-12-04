@@ -4,6 +4,8 @@ import json
 
 from nicegui import ui
 
+from WebServer.Website.i18n import tr
+
 from WebServer.Website.components.task_panel import render_record_details
 
 
@@ -18,9 +20,9 @@ class SearchDetailsDialog:
         self._rendered = None
         with ui.dialog().props('no-refocus') as self.dialog:
             with ui.card().classes('search-detail-dialog'):
-                ui.label('Task details').classes('text-h6').props('role=heading aria-level=2')
+                ui.label(tr('Task details')).classes('text-h6').props('role=heading aria-level=2')
                 self.content = ui.column().classes('search-detail-content w-full')
-                ui.button('Close', on_click=self.dialog.close, color='positive').props('flat no-caps')
+                ui.button(tr('Close'), on_click=self.dialog.close, color='positive').props('flat no-caps')
         self.dialog.on('hide', self._closed)
         ui.timer(0.1, self.sync)
 
@@ -60,7 +62,7 @@ class SearchDetailsDialog:
         self.content.clear()
         with self.content:
             if state.loading:
-                ui.label('Refreshing task details…').props('role=status')
+                ui.label(tr('Refreshing task details…')).props('role=status')
             else:
                 render_record_details(record)
 

@@ -4,36 +4,55 @@ from dataclasses import asdict
 
 from nicegui import app, ui
 
-from WebServer.Website.components.auth_intro import render_auth_intro
+from WebServer.Website.components.auth_intro import render_auth_intro, render_auth_language_toggle
 from WebServer.Website.config import AppConfig
 from WebServer.Website.core.backend import AuthenticationError, ClientBackend
 from WebServer.Website.core.controller import ClientController
 from WebServer.Website.core.models import ClientUser
+from WebServer.Website.i18n import set_document_language, tr
 from WebServer.Website.theme import apply_theme
 
 
 def register_login_page(backend: ClientBackend, config: AppConfig) -> None:
-    @ui.page("/")
-    @ui.page("/login")
+    @ui.page("/", language=None)
+    @ui.page("/login", language=None)
     async def login_page() -> None:
         apply_theme()
+        set_document_language(initial=True)
         if app.storage.user.get("user"):
             ui.navigate.to("/calendar")
             return
 
-        ui.page_title("Sign in · Smart Calendar")
+        ui.page_title(tr("Sign in · Smart Calendar"))
+        intro = ui.refreshable(render_auth_intro)
+
+        def update_language() -> None:
+            ui.page_title(tr("Sign in · Smart Calendar"))
+            intro.refresh()
+            title.set_text(tr("Welcome back"))
+            subtitle.set_text(tr("Sign in to open your calendar."))
+            username.set_label(tr(account_label))
+            password.set_label(tr("Password"))
+            login_button.set_text(tr("Sign in"))
+            signup_prompt.set_text(tr("New here?"))
+            signup_link.set_text(tr("Create account"))
+            if config.mode == "mock":
+                demo_title.set_text(tr("Demo account"))
+            message.visible = False
+
         with ui.element("main").classes("login-page"):
-            render_auth_intro()
+            intro()
 
             with ui.element("section").classes("login-form-wrap"):
                 with ui.card().classes("login-card"):
-                    ui.label("Welcome back").classes("form-title")
-                    ui.label("Sign in to open your calendar.").classes("form-subtitle")
+                    render_auth_language_toggle(update_language)
+                    title = ui.label(tr("Welcome back")).classes("form-title")
+                    subtitle = ui.label(tr("Sign in to open your calendar.")).classes("form-subtitle")
                     account_label = "Email" if config.mode == "live" else "Username"
-                    username = ui.input(account_label).props(
+                    username = ui.input(tr(account_label)).props(
                         "outlined autocomplete=username"
                     ).classes("w-full")
-                    password = ui.input("Password", password=True).props(
+                    password = ui.input(tr("Password"), password=True).props(
                         "outlined password-toggle"
                     ).classes("w-full")
                     message = ui.label().classes("login-error")
@@ -44,7 +63,11 @@ def register_login_page(backend: ClientBackend, config: AppConfig) -> None:
                     async def submit() -> None:
                         message.visible = False
                         if not username.value or not password.value:
-                            message.text = f"Enter your {account_label.lower()} and password."
+                            message.text = tr(
+                                "Enter your email and password."
+                                if config.mode == "live"
+                                else "Enter your username and password."
+                            )
                             message.visible = True
                             return
                         login_button.props(add="loading disable")
@@ -60,24 +83,24 @@ def register_login_page(backend: ClientBackend, config: AppConfig) -> None:
                                 app.storage.user["auth_session"] = auth_session
                             ui.navigate.to("/calendar")
                         except AuthenticationError as exc:
-                            message.text = str(exc)
+                            message.text = tr(str(exc))
                             message.visible = True
                         except Exception:
-                            message.text = "The calendar service is unavailable. Try again shortly."
+                            message.text = tr("The calendar service is unavailable. Try again shortly.")
                             message.visible = True
                         finally:
                             login_button.props(remove="loading disable")
 
-                    login_button = ui.button("Sign in", on_click=submit).props(
+                    login_button = ui.button(tr("Sign in"), on_click=submit).props(
                         "unelevated no-caps"
                     ).classes("login-button w-full")
                     password.on("keydown.enter", submit)
 
                     with ui.row().classes("auth-switch items-center justify-center w-full"):
-                        ui.label("New here?")
-                        ui.link("Create account", "/signup").classes("auth-switch-link")
+                        signup_prompt = ui.label(tr("New here?"))
+                        signup_link = ui.link(tr("Create account"), "/signup").classes("auth-switch-link")
 
                     if config.mode == "mock":
                         with ui.element("div").classes("demo-note"):
-                            ui.label("Demo account").classes("demo-title")
+                            demo_title = ui.label(tr("Demo account")).classes("demo-title")
                             ui.label("student / demo").classes("demo-credentials")

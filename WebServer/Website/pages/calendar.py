@@ -16,6 +16,7 @@ from WebServer.Website.config import AppConfig
 from WebServer.Website.core.backend import ClientBackend
 from WebServer.Website.core.controller import ClientController
 from WebServer.Website.core.models import ClientUser, TaskDraft
+from WebServer.Website.i18n import clear_auth_session, format_date, set_document_language, tr
 from WebServer.Website.theme import apply_theme
 
 
@@ -63,7 +64,7 @@ def _shift_month(month: date, offset: int) -> date:
 def _safe_notify(message: str, *, positive: bool = True) -> None:
     try:
         ui.notify(
-            message,
+            tr(message),
             type="positive" if positive else "negative",
             position="bottom-right",
         )
@@ -79,9 +80,10 @@ def _safe_refresh(refreshable_fn) -> None:
 
 
 def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
-    @ui.page("/calendar")
+    @ui.page("/calendar", language=None)
     async def calendar_page() -> None:
         apply_theme()
+        set_document_language(initial=True)
         stored_user = app.storage.user.get("user")
         if not stored_user:
             ui.navigate.to("/login")
@@ -100,7 +102,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             return restored
 
         if not await restore_backend_auth():
-            app.storage.user.clear()
+            clear_auth_session()
             ui.navigate.to("/login")
             return
         controller = ClientController(backend, user)
@@ -113,11 +115,11 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 refresh_body()
             await controller.load_month(month)
             if controller.state.session_expired:
-                app.storage.user.clear()
+                clear_auth_session()
                 ui.navigate.to("/login")
 
         controller.state.loading = True
-        ui.page_title("Calendar · Smart Calendar")
+        ui.page_title(tr("Calendar · Smart Calendar"))
 
         async def _refresh_data_and_schedule() -> None:
             await load_month()
@@ -130,19 +132,19 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
 
         def logout() -> None:
             controller.logout()
-            app.storage.user.clear()
+            clear_auth_session()
             ui.navigate.to("/login")
 
         async def refresh_tasks() -> None:
             if not await restore_backend_auth():
-                app.storage.user.clear()
+                clear_auth_session()
                 ui.navigate.to("/login")
                 return
             await _refresh_data_and_schedule()
             _safe_notify(
-                "Tasks refreshed from the database."
+                tr("Tasks refreshed from the database.")
                 if controller.state.error is None
-                else "Could not refresh tasks from the database.",
+                else tr("Could not refresh tasks from the database."),
                 positive=controller.state.error is None,
             )
 
@@ -179,11 +181,12 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             if controller.state.schedule is not None:
                 n_sched = len(controller.state.schedule.scheduled_items)
                 n_missing = len(controller.state.schedule.unschedulable)
-                msg = f"Weekly schedule updated ({n_sched} blocks"
-                if n_missing:
-                    msg += f", {n_missing} need info"
-                msg += ")."
-                _safe_notify(msg, positive=True)
+                message = (
+                    "Weekly schedule updated ({count} blocks, {missing} need info)."
+                    if n_missing
+                    else "Weekly schedule updated ({count} blocks)."
+                )
+                _safe_notify(tr(message, count=n_sched, missing=n_missing))
 
         async def shift_schedule_week(delta: int) -> None:
             new_offset = controller.state.schedule_week_offset + delta
@@ -245,9 +248,9 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
         # --- DRL Baseline Dialog ---
         drl_inputs: dict[str, ui.number] = {}
         with ui.dialog() as drl_dialog, ui.card().classes("w-full max-w-lg gap-3"):
-            ui.label("Current Training Points (DRL)").classes("form-title")
+            ui.label(tr("Current Training Points (DRL)")).classes("form-title")
             ui.label(
-                "Enter your accumulated points per Article so the scheduler respects category caps (max 100 total)."
+                tr("Enter your accumulated points per Article so the scheduler respects category caps (max 100 total).")
             ).classes("connection-copy")
             for cat_key, cat_label in ARTICLE_LABELS:
                 cap = DRL_CAPS_BY_KEY[cat_key]
@@ -271,9 +274,9 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 _safe_notify(result.message, positive=result.ok)
 
             with ui.row().classes("justify-end w-full gap-2 mt-2"):
-                ui.button("Cancel", on_click=drl_dialog.close).props("flat no-caps")
+                ui.button(tr("Cancel"), on_click=drl_dialog.close).props("flat no-caps")
                 ui.button(
-                    "Save & Re-optimize",
+                    tr("Save & Re-optimize"),
                     icon="auto_awesome",
                     on_click=save_drl_baseline,
                 ).props("unelevated no-caps color=positive")
@@ -289,7 +292,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
         with ui.dialog() as create_task_dialog, ui.card().classes(
             "w-full max-w-2xl gap-3"
         ):
-            task_form_title = ui.label("Create a task").classes("form-title")
+            task_form_title = ui.label(tr("Create a task")).classes("form-title")
             missing_reason_banner = ui.element("div").classes("dialog-hint-banner")
             with missing_reason_banner:
                 ui.icon("warning_amber", size="18px")
@@ -297,48 +300,48 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             missing_reason_banner.visible = False
 
             ui.label(
-                "Fill in scheduling fields (date/weekday, time, deadline, or estimated hours) to include this task in your weekly schedule."
+                tr("Fill in scheduling fields (date/weekday, time, deadline, or estimated hours) to include this task in your weekly schedule.")
             ).classes("connection-copy")
 
-            task_title = ui.input("Title *").props(
+            task_title = ui.input(tr("Title *")).props(
                 "outlined dense maxlength=200"
             ).classes("w-full")
 
             with ui.row().classes("w-full gap-3"):
                 task_kind = ui.select(
                     {
-                        "class": "Class",
-                        "assignment": "Assignment",
-                        "event": "Event (DRL)",
-                        "personal": "Personal",
-                        "announcement": "Notice",
+                        "class": tr("Class"),
+                        "assignment": tr("Assignment"),
+                        "event": tr("Event (DRL)"),
+                        "personal": tr("Personal"),
+                        "announcement": tr("Notice"),
                     },
                     value="event",
-                    label="Type",
+                    label=tr("Type"),
                 ).props("outlined dense").classes("flex-1")
-                task_course = ui.input("Course (optional)").props(
+                task_course = ui.input(tr("Course (optional)")).props(
                     "outlined dense"
                 ).classes("flex-1")
 
             with ui.row().classes("w-full items-center gap-4 wrap"):
-                recurrence_check = ui.checkbox("Weekly recurring (by weekday)")
-                flexible_check = ui.checkbox("Flexible time (auto-allocate slots)")
-                compulsory_check = ui.checkbox("Pin to schedule (compulsory)")
+                recurrence_check = ui.checkbox(tr("Weekly recurring (by weekday)"))
+                flexible_check = ui.checkbox(tr("Flexible time (auto-allocate slots)"))
+                compulsory_check = ui.checkbox(tr("Pin to schedule (compulsory)"))
 
             with ui.row().classes("w-full gap-2"):
-                scheduled_date = ui.input("Date").props(
+                scheduled_date = ui.input(tr("Date")).props(
                     "type=date outlined dense"
                 ).classes("flex-1")
                 weekday_select = ui.select(
-                    WEEKDAY_OPTIONS,
+                    {key: tr(label) for key, label in WEEKDAY_OPTIONS.items()},
                     value="T2",
-                    label="Weekday",
+                    label=tr("Weekday"),
                 ).props("outlined dense").classes("flex-1")
                 weekday_select.visible = False
-                start_clock = ui.input("Start time").props(
+                start_clock = ui.input(tr("Start time")).props(
                     "type=time outlined dense"
                 ).classes("flex-1")
-                end_clock = ui.input("End time").props(
+                end_clock = ui.input(tr("End time")).props(
                     "type=time outlined dense"
                 ).classes("flex-1")
 
@@ -350,14 +353,14 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             recurrence_check.on_value_change(lambda _: _sync_recurrence_visibility())
 
             with ui.row().classes("w-full gap-2"):
-                deadline_date = ui.input("Deadline date").props(
+                deadline_date = ui.input(tr("Deadline date")).props(
                     "type=date outlined dense"
                 ).classes("flex-1")
-                deadline_clock = ui.input("Deadline time").props(
+                deadline_clock = ui.input(tr("Deadline time")).props(
                     "type=time outlined dense"
                 ).classes("flex-1")
                 estimated_hours_input = ui.number(
-                    "Estimated hours",
+                    tr("Estimated hours"),
                     min=0.5,
                     max=100,
                     step=0.5,
@@ -367,16 +370,16 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             drl_row = ui.row().classes("w-full gap-2")
             with drl_row:
                 training_points_input = ui.number(
-                    "Training points (0–24)",
+                    tr("Training points (0–24)"),
                     min=0,
                     max=24,
                     step=1,
                     precision=0,
                 ).props("outlined dense clearable").classes("flex-1")
                 drl_category_select = ui.select(
-                    DRL_CATEGORY_OPTIONS,
+                    {key: tr(label) for key, label in DRL_CATEGORY_OPTIONS.items()},
                     value="",
-                    label="DRL Category",
+                    label=tr("DRL Category"),
                 ).props("outlined dense").classes("flex-2")
 
             def _on_kind_change() -> None:
@@ -393,19 +396,19 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
             task_kind.on_value_change(lambda _: _on_kind_change())
 
             with ui.row().classes("w-full gap-2"):
-                task_location = ui.input("Room / Online (optional)").props(
+                task_location = ui.input(tr("Room / Online (optional)")).props(
                     "outlined dense"
                 ).classes("flex-1")
                 campus_select = ui.select(
-                    CAMPUS_OPTIONS,
+                    {key: tr(label) for key, label in CAMPUS_OPTIONS.items()},
                     value="",
-                    label="Campus (optional)",
+                    label=tr("Campus (optional)"),
                 ).props("outlined dense").classes("flex-1")
 
-            task_description = ui.textarea("Description (optional)").props(
+            task_description = ui.textarea(tr("Description (optional)")).props(
                 "outlined dense autogrow"
             ).classes("w-full")
-            task_source_url = ui.input("Source link (optional)").props(
+            task_source_url = ui.input(tr("Source link (optional)")).props(
                 "outlined dense"
             ).classes("w-full")
             create_task_error = ui.label().classes("login-error")
@@ -441,7 +444,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 create_task_error.visible = False
                 clean_title = (task_title.value or "").strip()
                 if not clean_title:
-                    create_task_error.text = "Enter a task title."
+                    create_task_error.text = tr("Enter a task title.")
                     create_task_error.visible = True
                     return
 
@@ -473,24 +476,24 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                         else None
                     )
                 except ValueError:
-                    create_task_error.text = "Enter valid dates and times."
+                    create_task_error.text = tr("Enter valid dates and times.")
                     create_task_error.visible = True
                     return
 
                 if not is_rec and (start_time or end_time) and scheduled_day is None:
-                    create_task_error.text = "Choose a date for the start and end times."
+                    create_task_error.text = tr("Choose a date for the start and end times.")
                     create_task_error.visible = True
                     return
                 if end_time and not start_time:
-                    create_task_error.text = "Enter a start time before the end time."
+                    create_task_error.text = tr("Enter a start time before the end time.")
                     create_task_error.visible = True
                     return
                 if start_time and end_time and end_time <= start_time:
-                    create_task_error.text = "End time must be after start time."
+                    create_task_error.text = tr("End time must be after start time.")
                     create_task_error.visible = True
                     return
                 if due_time and due_day is None:
-                    create_task_error.text = "Choose a date for the deadline time."
+                    create_task_error.text = tr("Choose a date for the deadline time.")
                     create_task_error.visible = True
                     return
 
@@ -498,7 +501,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 if estimated_hours_input.value is not None and estimated_hours_input.value != "":
                     est_hours = float(estimated_hours_input.value)
                     if est_hours <= 0:
-                        create_task_error.text = "Estimated hours must be greater than 0."
+                        create_task_error.text = tr("Estimated hours must be greater than 0.")
                         create_task_error.visible = True
                         return
 
@@ -510,13 +513,13 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 ):
                     pts = int(training_points_input.value)
                     if not (0 <= pts <= 24):
-                        create_task_error.text = "Training points must be between 0 and 24."
+                        create_task_error.text = tr("Training points must be between 0 and 24.")
                         create_task_error.visible = True
                         return
 
                 drl_cat = (drl_category_select.value or "").strip() or None
                 if pts and pts > 0 and not drl_cat:
-                    create_task_error.text = "Select a DRL category (Articles 1–5) when training points > 0."
+                    create_task_error.text = tr("Select a DRL category (Articles 1–5) when training points > 0.")
                     create_task_error.visible = True
                     return
 
@@ -563,7 +566,7 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     else:
                         result = await backend.create_task(user, draft)
                     if not result.ok:
-                        create_task_error.text = result.message
+                        create_task_error.text = tr(result.message)
                         create_task_error.visible = True
                         return
 
@@ -595,32 +598,32 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     create_task_button.props(remove="loading disable")
 
             with ui.row().classes("justify-end w-full gap-2"):
-                ui.button("Cancel", on_click=create_task_dialog.close).props(
+                ui.button(tr("Cancel"), on_click=create_task_dialog.close).props(
                     "flat no-caps"
                 )
                 create_task_button = ui.button(
-                    "Create task", on_click=submit_task
+                    tr("Create task"), on_click=submit_task
                 ).props("unelevated no-caps color=positive")
 
         def open_create_task_dialog() -> None:
             nonlocal editing_task_id
             editing_task_id = None
             _reset_task_form()
-            task_form_title.set_text("Create a task")
-            create_task_button.set_text("Create task")
+            task_form_title.set_text(tr("Create a task"))
+            create_task_button.set_text(tr("Create task"))
             create_task_dialog.open()
 
         def open_edit_task_dialog(task_id: str) -> None:
             nonlocal editing_task_id
             item = controller.find_item_by_task_id(task_id)
             if item is None:
-                _safe_notify("Task could not be found.", positive=False)
+                _safe_notify(tr("Task could not be found."), positive=False)
                 return
 
             editing_task_id = task_id
             create_task_error.visible = False
-            task_form_title.set_text("Edit / Complete task info")
-            create_task_button.set_text("Save changes")
+            task_form_title.set_text(tr("Edit / Complete task info"))
+            create_task_button.set_text(tr("Save changes"))
 
             if item.schedule_reason and item.status != "rejected":
                 missing_reason_label.set_text(item.schedule_reason)
@@ -670,10 +673,10 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
         # --- Delete Task Dialog (Permanent Delete) ---
         pending_delete_task_id: str | None = None
         with ui.dialog() as delete_task_dialog, ui.card().classes("max-w-md gap-3"):
-            ui.label("Delete task permanently?").classes("form-title")
+            ui.label(tr("Delete task permanently?")).classes("form-title")
             delete_task_message = ui.label().classes("connection-copy")
             with ui.row().classes("justify-end w-full gap-2"):
-                ui.button("Cancel", on_click=delete_task_dialog.close).props(
+                ui.button(tr("Cancel"), on_click=delete_task_dialog.close).props(
                     "flat no-caps"
                 )
 
@@ -698,19 +701,22 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                         delete_task_button.props(remove="loading disable")
 
                 delete_task_button = ui.button(
-                    "Delete permanently", on_click=confirm_delete_task
+                    tr("Delete permanently"), on_click=confirm_delete_task
                 ).props("unelevated no-caps color=negative")
 
         def open_delete_task_dialog(task_id: str) -> None:
             nonlocal pending_delete_task_id
             item = controller.find_item_by_task_id(task_id)
             if item is None:
-                _safe_notify("Task could not be found.", positive=False)
+                _safe_notify(tr("Task could not be found."), positive=False)
                 return
             pending_delete_task_id = task_id
             delete_task_message.set_text(
-                f"“{item.title}” will be permanently deleted. "
-                "(Tip: use 'Remove from schedule' if you only want to hide it from your timetable.)"
+                tr(
+                    "“{title}” will be permanently deleted. "
+                    "(Tip: use 'Remove from schedule' if you only want to hide it from your timetable.)",
+                    title=item.title,
+                )
             )
             delete_task_dialog.open()
 
@@ -773,19 +779,19 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                 with ui.row().classes("summary-row items-end justify-between w-full"):
                     with ui.column().classes("gap-1"):
                         ui.label(
-                            "Weekly schedule"
+                            tr("Weekly schedule")
                             if controller.state.view == "schedule"
-                            else "My calendar"
+                            else tr("My calendar")
                         ).classes("page-eyebrow")
                         ui.label(
-                            controller.state.visible_month.strftime("%B %Y")
+                            format_date(controller.state.visible_month, "%B %Y", "Tháng %m, %Y")
                         ).classes("page-title")
                     with ui.row().classes("summary-groups items-center"):
                         with ui.row().classes("summary-stats items-center"):
                             for value, label, kind in (
-                                (counts["class"], "classes", "class"),
-                                (counts["assignment"], "deadlines", "assignment"),
-                                (counts["event"], "events", "event"),
+                                (counts["class"], tr("classes"), "class"),
+                                (counts["assignment"], tr("deadlines"), "assignment"),
+                                (counts["event"], tr("events"), "event"),
                             ):
                                 with ui.element("div").classes("summary-stat"):
                                     ui.element("span").classes(
@@ -799,22 +805,22 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                                 point_pairs = (
                                     (
                                         f"{controller.scheduled_drl_total}/100",
-                                        "projected DRL",
+                                        tr("projected DRL"),
                                     ),
                                     (
-                                        f"+{controller.scheduled_drl_gain or 0} pts",
-                                        "gained this week",
+                                        tr("+{count} pts", count=controller.scheduled_drl_gain or 0),
+                                        tr("gained this week"),
                                     ),
                                 )
                             else:
                                 point_pairs = (
                                     (
-                                        f"{controller.training_points_this_month} pts",
-                                        "available this month",
+                                        tr("{count} pts", count=controller.training_points_this_month),
+                                        tr("available this month"),
                                     ),
                                     (
-                                        f"{controller.training_points_overall} pts",
-                                        "available overall",
+                                        tr("{count} pts", count=controller.training_points_overall),
+                                        tr("available overall"),
                                     ),
                                 )
                             for value_str, label in point_pairs:
@@ -830,26 +836,26 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                             ui.button(
                                 icon="chevron_left",
                                 on_click=lambda: change_month(-1),
-                            ).props("round flat dense")
+                            ).props(f'round flat dense aria-label="{tr("Previous month")}"')
                             ui.label(
-                                controller.state.visible_month.strftime("%B %Y")
+                                format_date(controller.state.visible_month, "%B %Y", "Tháng %m, %Y")
                             ).classes("month-label")
                             ui.button(
                                 icon="chevron_right",
                                 on_click=lambda: change_month(1),
-                            ).props("round flat dense")
-                            ui.button("Today", on_click=go_today).props(
+                            ).props(f'round flat dense aria-label="{tr("Next month")}"')
+                            ui.button(tr("Today"), on_click=go_today).props(
                                 "flat no-caps"
                             ).classes("today-button")
 
                         with ui.row().classes("items-center gap-2"):
                             ui.button(
-                                "Auto-schedule",
+                                tr("Auto-schedule"),
                                 icon="auto_awesome",
                                 on_click=run_auto_schedule,
                             ).props("outline no-caps color=primary")
                             ui.button(
-                                "New task",
+                                tr("New task"),
                                 icon="add",
                                 on_click=open_create_task_dialog,
                             ).props("unelevated no-caps color=positive")
@@ -859,11 +865,11 @@ def register_calendar_page(backend: ClientBackend, config: AppConfig) -> None:
                     if controller.state.loading:
                         with ui.row().classes("items-center gap-2 px-4 py-2").props('role="status"'):
                             ui.spinner(size="sm")
-                            ui.label("Loading calendar…")
+                            ui.label(tr("Loading calendar…"))
                     elif controller.state.error:
                         with ui.element("div").classes("error-banner"):
                             ui.icon("error_outline")
-                            ui.label(controller.state.error)
+                            ui.label(tr(controller.state.error))
 
                     calendar_content()
 

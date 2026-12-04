@@ -6,6 +6,8 @@ from WebServer.Website.components.filters import VN_TZ, WEEKDAYS
 
 from nicegui import ui
 
+from WebServer.Website.i18n import format_date, tr
+
 from WebServer.Website.core.controller import ClientController
 
 
@@ -41,12 +43,12 @@ def render_task_panel(
 
     with ui.element("aside").classes("task-panel"):
         ui.label(
-            "Scheduled on date"
+            tr("Scheduled on date")
             if controller.state.view == "schedule"
-            else "Selected date"
+            else tr("Selected date")
         ).classes("eyebrow")
-        ui.label(f"{selected_date:%A, %B} {selected_date.day}").classes("selected-date")
-        ui.label(f"{len(items)} item{'s' if len(items) != 1 else ''}").classes(
+        ui.label(format_date(selected_date, "%A, %B {day}", "{weekday}, %d/%m")).classes("selected-date")
+        ui.label(tr("{count} item" if len(items) == 1 else "{count} items", count=len(items))).classes(
             "selected-count"
         )
 
@@ -54,7 +56,7 @@ def render_task_panel(
             if not items:
                 with ui.column().classes("empty-day items-center gap-2 w-full"):
                     ui.icon("event_available", size="32px")
-                    ui.label("No items on this date").classes("empty-title")
+                    ui.label(tr("No items on this date")).classes("empty-title")
             for item in items:
                 with ui.element("button").classes(
                     " ".join(
@@ -82,19 +84,19 @@ def render_task_panel(
                 record = controller.state.search_snapshot.get_task((scope, selected.task_id)) if scope else None
                 if record is not None:
                     detail_container.classes(remove="task-detail")
-                    ui.label(status_text).classes(f"status-chip {status_cls}")
+                    ui.label(tr(status_text)).classes(f"status-chip {status_cls}")
                     render_record_details(record, occurrence=selected)
                 else:
                     with ui.row().classes("items-center justify-between w-full wrap gap-1"):
                         with ui.row().classes("items-center gap-1"):
-                            ui.label(selected.kind.title()).classes(
+                            ui.label(tr("Notice" if selected.kind == "announcement" else selected.kind.title())).classes(
                                 f"type-badge solid-kind-{selected.kind}"
                             )
-                            ui.label(status_text).classes(f"status-chip {status_cls}")
+                            ui.label(tr(status_text)).classes(f"status-chip {status_cls}")
                             if selected.flexible:
-                                ui.label("Flexible").classes("status-chip proposed")
+                                ui.label(tr("Flexible")).classes("status-chip proposed")
                         if selected.points is not None and selected.points > 0:
-                            pts_text = f"+{selected.points} pts"
+                            pts_text = tr("+{count} pts", count=selected.points)
                             if selected.training_point_category:
                                 pts_text += f" · {selected.training_point_category}"
                             ui.label(pts_text).classes("points-label")
@@ -112,18 +114,18 @@ def render_task_panel(
                         ui.label(selected.description).classes("detail-description")
 
                     deadline_str = (
-                        selected.deadline.strftime("%d %b %Y, %H:%M")
+                        format_date(selected.deadline, "%d %b %Y, %H:%M", "%d/%m/%Y, %H:%M")
                         if selected.deadline
                         else None
                     )
                     est_str = (
-                        f"{selected.estimated_hours:g}h estimated"
+                        tr("{hours:g}h estimated", hours=selected.estimated_hours)
                         if selected.estimated_hours
                         else None
                     )
                     for icon, value in (
                         ("schedule", selected.time_label),
-                        ("flag", f"Deadline: {deadline_str}" if deadline_str else None),
+                        ("flag", f'{tr("Deadline")}: {deadline_str}' if deadline_str else None),
                         ("hourglass_bottom", est_str),
                         ("school", selected.course),
                         ("location_on", selected.location),
@@ -136,7 +138,7 @@ def render_task_panel(
 
                     if selected.source_url:
                         ui.link(
-                            "Open official source",
+                            tr("Open official source"),
                             selected.source_url,
                             new_tab=True,
                         ).classes("source-link")
@@ -144,13 +146,13 @@ def render_task_panel(
                 with ui.column().classes("w-full gap-2 mt-1"):
                     with ui.row().classes("gap-2 wrap w-full"):
                         ui.button(
-                            "Edit / Complete info",
+                            tr("Edit / Complete info"),
                             icon="edit",
                             on_click=lambda tid=selected.task_id: on_edit_task(tid),
                         ).props("outline dense no-caps")
                         if selected.status == "rejected":
                             ui.button(
-                                "Restore to schedule",
+                                tr("Restore to schedule"),
                                 icon="restore",
                                 on_click=lambda tid=selected.task_id: on_restore_to_schedule(
                                     tid
@@ -158,14 +160,14 @@ def render_task_panel(
                             ).props("outline dense no-caps color=positive")
                         else:
                             ui.button(
-                                "Remove from schedule",
+                                tr("Remove from schedule"),
                                 icon="visibility_off",
                                 on_click=lambda tid=selected.task_id: on_remove_from_schedule(
                                     tid
                                 ),
                             ).props("outline dense no-caps")
                     ui.button(
-                        "Delete task",
+                        tr("Delete task"),
                         icon="delete_outline",
                         on_click=lambda tid=selected.task_id: on_delete_task(tid),
                     ).props("flat dense no-caps color=negative").classes("self-start")
@@ -173,38 +175,43 @@ def render_task_panel(
 
 def scheduled_time(value) -> str:
     if value.date is not None:
-        day = value.date.strftime("%d %b %Y")
+        day = format_date(value.date, "%d %b %Y", "%d/%m/%Y")
     elif value.day is not None:
-        day = f"Every {WEEKDAYS[value.day]}"
+        day = tr("Every {day}", day=tr(WEEKDAYS[value.day]))
     else:
-        day = "Date not provided"
+        day = tr("Date not provided")
     return day + (value.time.strftime(", %H:%M") if value.time is not None else "")
+
+
+def _vietnam_time(value) -> str:
+    shown = format_date(value.astimezone(VN_TZ), "%d %b %Y, %H:%M", "%d/%m/%Y, %H:%M")
+    return f'{shown} ({tr("Vietnam")})'
 
 
 def render_record_details(record, *, occurrence=None) -> None:
     with ui.column().classes(f"task-detail detail-kind-{record.type} gap-3 w-full"):
         with ui.row().classes("items-center justify-between w-full"):
-            ui.label("Notice" if record.type == "announcement" else record.type.title()).classes(
+            ui.label(tr("Notice" if record.type == "announcement" else record.type.title())).classes(
                 f"type-badge solid-kind-{record.type}")
-            ui.label(record.scope.title()).classes("detail-scope")
+            ui.label(tr(record.scope.title())).classes("detail-scope")
         ui.label(record.title).classes("detail-title")
-        ui.label(f"{record.training_points} training points" if record.training_points is not None
-                 else "Training points not provided").classes("points-label")
+        ui.label(tr("{count} training points", count=record.training_points) if record.training_points is not None
+                 else tr("Training points not provided")).classes("points-label")
         if record.description:
             ui.label(record.description).classes("detail-description")
-        for label, value in (("Course", record.course), ("Publisher", record.publisher)):
+        for label, value in ((tr("Course"), record.course), (tr("Publisher"), record.publisher)):
             if value:
                 ui.label(f"{label}: {value}").classes("detail-row")
-        for label, value in (("Deadline", record.deadline),
-                             ("Registration opens", record.registration_start),
-                             ("Registration closes", record.registration_end)):
+        for label, value in ((tr("Deadline"), record.deadline),
+                             (tr("Registration opens"), record.registration_start),
+                             (tr("Registration closes"), record.registration_end)):
             if value is not None:
-                ui.label(f"{label}: {value.astimezone(VN_TZ):%d %b %Y, %H:%M} (Vietnam)").classes("detail-row")
-        for label, field in (("Scheduled start", "start_time"), ("Scheduled end", "end_time")):
+                ui.label(f"{label}: {_vietnam_time(value)}").classes("detail-row")
+        for label, field in ((tr("Scheduled start"), "start_time"), (tr("Scheduled end"), "end_time")):
             value = getattr(record, field)
             instant = getattr(occurrence, "start" if field == "start_time" else "end", None)
             if instant is not None:
-                text = instant.astimezone(VN_TZ).strftime("%d %b %Y, %H:%M") + " (Vietnam)"
+                text = _vietnam_time(instant)
             elif value is not None:
                 text = scheduled_time(value)
             else:
@@ -213,12 +220,12 @@ def render_record_details(record, *, occurrence=None) -> None:
         if record.deadline is None and not any(
             value is not None and value.date is not None for value in (record.start_time, record.end_time)
         ) and occurrence is None:
-            ui.label("Date not provided").classes("detail-row")
+            ui.label(tr("Date not provided")).classes("detail-row")
         if occurrence is not None and occurrence.location:
-            ui.label(f"Location: {occurrence.location}").classes("detail-row")
+            ui.label(f'{tr("Location")}: {occurrence.location}').classes("detail-row")
         try:
             source = urlsplit(record.source_url or "")
         except ValueError:
             return
         if source.scheme in {"http", "https"} and source.netloc:
-            ui.link("Open official source", record.source_url, new_tab=True).classes("source-link")
+            ui.link(tr("Open official source"), record.source_url, new_tab=True).classes("source-link")

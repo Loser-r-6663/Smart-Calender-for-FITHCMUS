@@ -5,6 +5,7 @@ from datetime import timedelta, timezone
 from nicegui import background_tasks, ui
 
 from WebServer.Searcher.academic_search import SearchFilterError, search_records
+from WebServer.Website.i18n import Language, current_language, format_date, tr
 
 VN_TZ = timezone(timedelta(hours=7))
 WEEKDAYS = dict(zip(("T2", "T3", "T4", "T5", "T6", "T7", "CN"),
@@ -56,10 +57,10 @@ class SearchPanel:
 
     def render(self, *, on_filter, on_view) -> None:
         with ui.button(on_click=self.toggle_menu).props(
-            f'outline no-caps aria-label="Search tasks" data-search-session="{self.controller.selection_session}"'
+            f'outline no-caps aria-label="{tr("Search tasks")}" data-search-session="{self.controller.selection_session}"'
         ).classes("compact-search-trigger") as self.trigger:
             ui.icon("search")
-            ui.label("Search tasks")
+            ui.label(tr("Search tasks"))
             ui.space()
             ui.icon("expand_more")
         self.menu.close()
@@ -86,31 +87,31 @@ class SearchPanel:
             f'data-search-session="{self.controller.selection_session}"'
         ):
             with ui.row().classes("search-query-row w-full"):
-                self.query_input = ui.input("Search", placeholder="Search tasks...").bind_value(
+                self.query_input = ui.input(tr("Search"), placeholder=tr("Search tasks...")).bind_value(
                     self, "query"
                 ).props("outlined dense").classes("search-query").on("keydown.enter", self.submit)
-                ui.button("Search", icon="search", on_click=self.submit, color="positive").props("no-caps unelevated")
-                ui.button("Clear", on_click=lambda: self.clear(lambda _: None), color="positive").props("flat no-caps")
-                ui.button(icon="close", on_click=self.close_menu).props('flat round dense aria-label="Close Search"')
+                ui.button(tr("Search"), icon="search", on_click=self.submit, color="positive").props("no-caps unelevated")
+                ui.button(tr("Clear"), on_click=lambda: self.clear(lambda _: None), color="positive").props("flat no-caps")
+                ui.button(icon="close", on_click=self.close_menu).props(f'flat round dense aria-label="{tr("Close Search")}"')
             courses = sorted({record.course for record in self.controller.state.search_snapshot.records
                               if record.course}, key=str.casefold)
             with ui.element("div").classes("search-controls"):
-                ui.select(dict((key, "All types" if key == "all" else label) for key, label in FILTERS), label="Type", value=self.kind, on_change=lambda event: self.update("kind", event.value)).props('outlined dense aria-label="Type"')
-                ui.select(courses, label="Course", clearable=True, value=self.course,
+                ui.select({key: tr("All types" if key == "all" else label) for key, label in FILTERS}, label=tr("Type"), value=self.kind, on_change=lambda event: self.update("kind", event.value)).props(f'outlined dense aria-label="{tr("Type")}"')
+                ui.select(courses, label=tr("Course"), clearable=True, value=self.course,
                           on_change=lambda event: self.update("course", event.value)).props(
-                    'outlined dense aria-label="Course"'
+                    f'outlined dense aria-label="{tr("Course")}"'
                 )
-                ui.input("Deadline from", value=self.deadline_start,
+                ui.input(tr("Deadline from"), value=self.deadline_start,
                          on_change=lambda event: self.update("deadline_start", event.value)).props(
                     'outlined dense type=date'
                 )
-                ui.input("Deadline through", value=self.deadline_end,
+                ui.input(tr("Deadline through"), value=self.deadline_end,
                          on_change=lambda event: self.update("deadline_end", event.value)).props(
                     'outlined dense type=date'
                 )
-                ui.select(SORT_OPTIONS, label="Sort", value=self.sort,
+                ui.select({key: tr(label) for key, label in SORT_OPTIONS.items()}, label=tr("Sort"), value=self.sort,
                           on_change=lambda event: self.update("sort", event.value)).props(
-                    'outlined dense aria-label="Sort"'
+                    f'outlined dense aria-label="{tr("Sort")}"'
                 )
             self._results_container = ui.column().classes("w-full")
             with self._results_container:
@@ -195,15 +196,15 @@ class SearchPanel:
         state = self.controller.state
         if state.loading:
             self._discard_results()
-            ui.label("Loading tasks…").props('role=status')
+            ui.label(tr("Loading tasks…")).props('role=status')
             return
         if state.session_expired:
             self._discard_results()
-            ui.label("Session expired. Sign in again.").props('role=alert')
+            ui.label(tr("Session expired. Sign in again.")).props('role=alert')
             return
         if state.error:
             self._discard_results()
-            ui.label("Could not load tasks. Try refreshing.").props('role=alert')
+            ui.label(tr("Could not load tasks. Try refreshing.")).props('role=alert')
             return
         if not self.submitted:
             self._discard_results()
@@ -225,7 +226,7 @@ class SearchPanel:
                         filters=filters, sort=None if self.sort == 'auto' else self.sort)
                 except SearchFilterError as error:
                     self._discard_results()
-                    ui.label(str(error)).props('role=alert').classes('search-error')
+                    ui.label(tr(str(error))).props('role=alert').classes('search-error')
                     return
                 if not self.controller._hybrid_search.needs_semantic(literal):
                     self._completed_result, self._completed_error = literal, None
@@ -245,24 +246,24 @@ class SearchPanel:
             self._render_result(self._preliminary_result, preliminary=True)
             return
         if self._completed_error is not None:
-            ui.label(self._completed_error).props('role=alert').classes('search-error')
+            ui.label(tr(self._completed_error)).props('role=alert').classes('search-error')
             return
         self._render_result(self._completed_result)
 
     def _render_result(self, result, preliminary=False):
         state = self.controller.state
         if preliminary:
-            ui.label('Searching…').classes('search-preliminary').props('role=status')
+            ui.label(tr('Searching…')).classes('search-preliminary').props('role=status')
         else:
             if self._completed_mode == 'fallback':
-                ui.label('Search could not complete. Showing available results.' if result.hits
-                         else 'Search could not complete. Try again.').classes('search-error').props('role=alert')
+                ui.label(tr('Search could not complete. Showing available results.') if result.hits
+                         else tr('Search could not complete. Try again.')).classes('search-error').props('role=alert')
                 if not result.hits:
                     return
-            ui.label(f"{len(result.hits)} tasks · {SORT_OPTIONS[result.sort]}").classes("search-count")
+            ui.label(tr("{count} tasks · {sort}", count=len(result.hits), sort=tr(SORT_OPTIONS[result.sort]))).classes("search-count")
         if not result.hits:
             if not preliminary:
-                ui.label('No matching tasks').props('role=status')
+                ui.label(tr('No matching tasks')).props('role=status')
             return
         with ui.column().classes("search-results w-full"):
             for record in result.hits:
@@ -306,10 +307,13 @@ class SearchPanel:
                     with ui.column().classes("gap-1 items-start"):
                         ui.label(record.title).classes("search-result-title")
                         with ui.row().classes('search-result-meta items-center gap-2'):
-                            ui.label(TYPE_LABELS[record.type]).classes(f'type-badge solid-kind-{record.type}')
-                            ui.label(record_date(record))
+                            ui.label(tr(TYPE_LABELS[record.type])).classes(f'type-badge solid-kind-{record.type}')
+                            ui.label(record_date(record, language=current_language()))
                         if record.training_points is not None and record.training_points > 0:
-                            ui.label(f"{record.training_points} training point" + ("s" if record.training_points != 1 else "")).classes("search-result-points")
+                            ui.label(tr(
+                                "{count} training point" if record.training_points == 1 else "{count} training points",
+                                count=record.training_points,
+                            )).classes("search-result-points")
 
 
 SORT_OPTIONS = {
@@ -321,19 +325,21 @@ SORT_OPTIONS = {
 }
 
 
-def record_date(record):
+def record_date(record, *, language: Language = "en"):
     if record.deadline is not None:
-        return "Due " + record.deadline.astimezone(VN_TZ).strftime("%d %b %Y, %H:%M")
-    for label, value in (("Starts", record.start_time), ("Ends", record.end_time)):
+        date = format_date(record.deadline.astimezone(VN_TZ), "%d %b %Y, %H:%M", "%d/%m/%Y, %H:%M", language=language)
+        return tr("Due {date}", language=language, date=date)
+    for label, value in (("Starts {date}", record.start_time), ("Ends {date}", record.end_time)):
         if value is not None and value.date is not None:
             clock = value.time.strftime(", %H:%M") if value.time is not None else ""
-            return label + " " + value.date.strftime("%d %b %Y") + clock
+            date = format_date(value.date, "%d %b %Y", "%d/%m/%Y", language=language)
+            return tr(label, language=language, date=date + clock)
     for value in (record.start_time, record.end_time):
         if value is not None and value.day:
-            day = WEEKDAYS[value.day]
+            day = tr(WEEKDAYS[value.day], language=language)
             clock = value.time.strftime(", %H:%M") if value.time is not None else ""
-            return f"Date not provided · Every {day}{clock}"
-    return "Date not provided"
+            return tr("Date not provided · Every {day}{time}", language=language, day=day, time=clock)
+    return tr("Date not provided", language=language)
 
 TYPE_LABELS = {"class":"Class", "assignment":"Assignment", "event":"Event", "announcement":"Notice", "personal":"Personal"}
 
@@ -341,9 +347,9 @@ def render_calendar_filters(controller, on_filter, on_view, search_panel, on_sea
     with ui.row().classes("compact-calendar-toolbar w-full"):
         with ui.row().classes("filter-group"):
             for value, label in FILTERS:
-                ui.button(label, on_click=lambda kind=value: on_filter(kind)).props("flat no-caps").classes("filter-button active" if controller.state.filters.kind == value else "filter-button")
+                ui.button(tr(label), on_click=lambda kind=value: on_filter(kind)).props("flat no-caps").classes("filter-button active" if controller.state.filters.kind == value else "filter-button")
         ui.space()
         search_panel.render(on_filter=on_search_clear, on_view=on_view)
         with ui.row().classes("view-switch"):
             for view, label in (("calendar", "Calendar"), ("schedule", "Schedule"), ("agenda", "Agenda")):
-                ui.button(label, on_click=lambda value=view: on_view(value)).props("flat no-caps").classes("active" if controller.state.view == view else "")
+                ui.button(tr(label), on_click=lambda value=view: on_view(value)).props("flat no-caps").classes("active" if controller.state.view == view else "")
