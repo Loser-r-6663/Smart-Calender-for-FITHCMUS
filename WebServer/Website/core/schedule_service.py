@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from ScrapingServer.Standardization.BaseTask import DateDayTime, Location
 from ScrapingServer.Standardization.Task import Task
 from Database.Repository.user_task_state_repository import UserTaskStateRepository
-from Scheduler.scheduler import BranchAndBoundScheduler, DRL_CAPS
+from WebServer.Scheduler.scheduler import BranchAndBoundScheduler, DRL_CAPS
 from WebServer.Website.core.models import (
     CalendarItem,
     ScheduleProposal,

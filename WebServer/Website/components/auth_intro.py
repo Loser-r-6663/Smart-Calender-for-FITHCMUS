@@ -1,6 +1,6 @@
 from nicegui import ui
 
-from client.i18n import tr
+from WebServer.Website.i18n import tr
 
 
 def render_auth_intro() -> None:
