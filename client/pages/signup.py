@@ -4,39 +4,57 @@ from dataclasses import asdict
 
 from nicegui import app, ui
 
-from client.components.auth_intro import render_auth_intro
+from client.components.auth_intro import render_auth_intro, render_auth_language_toggle
 from client.config import AppConfig
 from client.core.backend import ClientBackend, RegistrationError
 from client.core.models import ClientUser
+from client.i18n import set_document_language, tr
 from client.theme import apply_theme
 
 
 def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:
-    @ui.page("/signup")
+    @ui.page("/signup", language=None)
     async def signup_page() -> None:
         apply_theme()
+        set_document_language(initial=True)
         if app.storage.user.get("user"):
             ui.navigate.to("/calendar")
             return
 
-        ui.page_title("Create account · Smart Calendar")
+        ui.page_title(tr("Create account · Smart Calendar"))
+        intro = ui.refreshable(render_auth_intro)
+
+        def update_language() -> None:
+            ui.page_title(tr("Create account · Smart Calendar"))
+            intro.refresh()
+            title.set_text(tr("Create account"))
+            subtitle.set_text(tr("Set up your Smart Calendar login."))
+            username.set_label(tr(account_label))
+            password.set_label(tr("Password"))
+            confirmation.set_label(tr("Confirm password"))
+            signup_button.set_text(tr("Create account"))
+            login_prompt.set_text(tr("Already registered?"))
+            login_link.set_text(tr("Sign in"))
+            message.visible = False
+
         with ui.element("main").classes("login-page"):
-            render_auth_intro()
+            intro()
 
             with ui.element("section").classes("login-form-wrap"):
                 with ui.card().classes("login-card"):
-                    ui.label("Create account").classes("form-title")
-                    ui.label("Set up your Smart Calendar login.").classes(
+                    render_auth_language_toggle(update_language)
+                    title = ui.label(tr("Create account")).classes("form-title")
+                    subtitle = ui.label(tr("Set up your Smart Calendar login.")).classes(
                         "form-subtitle"
                     )
                     account_label = "Email" if config.mode == "live" else "Username"
-                    username = ui.input(account_label).props(
+                    username = ui.input(tr(account_label)).props(
                         "outlined autocomplete=username"
                     ).classes("w-full")
-                    password = ui.input("Password", password=True).props(
+                    password = ui.input(tr("Password"), password=True).props(
                         "outlined password-toggle autocomplete=new-password"
                     ).classes("w-full")
-                    confirmation = ui.input("Confirm password", password=True).props(
+                    confirmation = ui.input(tr("Confirm password"), password=True).props(
                         "outlined password-toggle autocomplete=new-password"
                     ).classes("w-full")
                     message = ui.label().classes("login-error")
@@ -46,19 +64,19 @@ def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:
                         message.visible = False
                         clean_username = (username.value or "").strip()
                         if config.mode == "live" and "@" not in clean_username:
-                            message.text = "Enter a valid email address."
+                            message.text = tr("Enter a valid email address.")
                             message.visible = True
                             return
                         if len(clean_username) < 3:
-                            message.text = f"{account_label} must contain at least 3 characters."
+                            message.text = tr("{field} must contain at least 3 characters.", field=tr(account_label))
                             message.visible = True
                             return
                         if len(password.value or "") < 8:
-                            message.text = "Password must contain at least 8 characters."
+                            message.text = tr("Password must contain at least 8 characters.")
                             message.visible = True
                             return
                         if password.value != confirmation.value:
-                            message.text = "Passwords do not match."
+                            message.text = tr("Passwords do not match.")
                             message.visible = True
                             return
 
@@ -77,23 +95,23 @@ def register_signup_page(backend: ClientBackend, config: AppConfig) -> None:
                             confirmation.value = ""
                             ui.navigate.to("/settings")
                         except RegistrationError as exc:
-                            message.text = str(exc)
+                            message.text = tr(str(exc))
                             message.visible = True
                         except Exception:
                             message.text = (
-                                "The account service is unavailable. Try again shortly."
+                                tr("The account service is unavailable. Try again shortly.")
                             )
                             message.visible = True
                         finally:
                             signup_button.props(remove="loading disable")
 
                     signup_button = ui.button(
-                        "Create account", on_click=submit
+                        tr("Create account"), on_click=submit
                     ).props("unelevated no-caps").classes("login-button w-full")
                     confirmation.on("keydown.enter", submit)
 
                     with ui.row().classes(
                         "auth-switch items-center justify-center w-full"
                     ):
-                        ui.label("Already registered?")
-                        ui.link("Sign in", "/login").classes("auth-switch-link")
+                        login_prompt = ui.label(tr("Already registered?"))
+                        login_link = ui.link(tr("Sign in"), "/login").classes("auth-switch-link")

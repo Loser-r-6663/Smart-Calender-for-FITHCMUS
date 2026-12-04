@@ -6,6 +6,8 @@ from typing import Any
 
 from nicegui import ui
 
+from client.i18n import WEEKDAYS_SHORT, format_date, tr
+
 from client.core.controller import ClientController
 from client.core.models import CalendarItem, ScheduleProposal
 
@@ -17,9 +19,6 @@ ARTICLE_LABELS = (
     ("Articles 4", "Điều 4 · Tình nguyện"),
     ("Articles 5", "Điều 5 · Khuyến khích"),
 )
-
-VN_DAY_SHORT = ("T2", "T3", "T4", "T5", "T6", "T7", "CN")
-
 
 def render_schedule_view(
     controller: ClientController,
@@ -43,16 +42,18 @@ def render_schedule_view(
         if sched is None:
             with ui.column().classes("empty-state items-center gap-3 w-full"):
                 ui.icon("auto_awesome", size="36px")
-                ui.label("No weekly schedule generated yet").classes("empty-title")
+                ui.label(tr("No weekly schedule generated yet")).classes("empty-title")
                 ui.button(
-                    "Generate weekly schedule",
+                    tr("Generate weekly schedule"),
                     icon="auto_awesome",
                     on_click=on_run_schedule,
                 ).props("unelevated no-caps color=positive")
             return
 
         week_label = (
-            f"{sched.week_start:%d %b} – {sched.week_end:%d %b %Y}"
+            format_date(sched.week_start, "%d %b", "%d/%m")
+            + " – "
+            + format_date(sched.week_end, "%d %b %Y", "%d/%m/%Y")
         )
         base_total = min(100, sum(sched.initial_drl.values()))
         final_total = min(100, sum(sched.final_drl.values()))
@@ -65,16 +66,16 @@ def render_schedule_view(
                     ui.button(
                         icon="chevron_left",
                         on_click=lambda: on_shift_week(-1),
-                    ).props("round flat dense")
+                    ).props(f'round flat dense aria-label="{tr("Previous week")}"')
                     with ui.column().classes("gap-0"):
-                        ui.label("Weekly Optimized Timetable").classes("eyebrow")
+                        ui.label(tr("Weekly Optimized Timetable")).classes("eyebrow")
                         ui.label(week_label).classes("schedule-week-title")
                     ui.button(
                         icon="chevron_right",
                         on_click=lambda: on_shift_week(1),
-                    ).props("round flat dense")
+                    ).props(f'round flat dense aria-label="{tr("Next week")}"')
                     if controller.state.schedule_week_offset != 0:
-                        ui.button("This week", on_click=on_this_week).props(
+                        ui.button(tr("This week"), on_click=on_this_week).props(
                             "flat dense no-caps"
                         ).classes("today-button")
 
@@ -83,14 +84,14 @@ def render_schedule_view(
                         ui.icon("workspace_premium", size="18px")
                         ui.label(f"{final_total} / 100 DRL").classes("drl-total-num")
                         if gain_total > 0:
-                            ui.label(f"+{gain_total} this week").classes("drl-gain-tag")
+                            ui.label(tr("+{count} this week", count=gain_total)).classes("drl-gain-tag")
                     ui.button(
-                        "Current DRL",
+                        tr("Current DRL"),
                         icon="tune",
                         on_click=on_open_drl_dialog,
                     ).props("outline dense no-caps").classes("drl-edit-btn")
                     ui.button(
-                        "Re-optimize",
+                        tr("Re-optimize"),
                         icon="auto_awesome",
                         on_click=on_run_schedule,
                     ).props("unelevated dense no-caps color=positive")
@@ -146,14 +147,14 @@ def render_schedule_view(
 
                     with ui.element("div").classes(" ".join(col_classes)):
                         with ui.element("div").classes("week-col-header"):
-                            ui.label(VN_DAY_SHORT[day_idx]).classes("week-day-code")
+                            ui.label(tr(WEEKDAYS_SHORT[day_idx])).classes("week-day-code")
                             ui.label(f"{day.day:02d}/{day.month:02d}").classes(
                                 "week-day-date"
                             )
 
                         with ui.column().classes("week-col-body gap-2 w-full"):
                             if not day_blocks:
-                                ui.label("Free").classes("week-empty-slot")
+                                ui.label(tr("Free")).classes("week-empty-slot")
                             for block in day_blocks:
                                 block_classes = [
                                     "sched-block",
@@ -187,7 +188,7 @@ def render_schedule_view(
                                         ).props(
                                             "flat round dense size=xs"
                                         ).classes("sched-remove-btn").tooltip(
-                                            "Remove from schedule"
+                                            tr("Remove from schedule")
                                         )
 
                                     ui.label(block.title).classes("sched-block-title")
@@ -203,7 +204,7 @@ def render_schedule_view(
                                         )
                                     if block.points:
                                         ui.label(
-                                            f"+{block.points} pts"
+                                            tr("+{count} pts", count=block.points)
                                         ).classes("sched-block-pts")
 
         # 3. Review & Triage Tabs (Needs Info / Suggestions / Removed)
@@ -211,19 +212,19 @@ def render_schedule_view(
         tabs = (
             (
                 "needs_info",
-                "Needs Info",
+                tr("Needs Info"),
                 len(sched.unschedulable),
                 "warning_amber",
             ),
             (
                 "suggestions",
-                "Unselected Events",
+                tr("Unselected Events"),
                 len(sched.unselected),
                 "lightbulb_outline",
             ),
             (
                 "removed",
-                "Removed from Schedule",
+                tr("Removed from Schedule"),
                 len(sched.rejected_items),
                 "visibility_off",
             ),
@@ -248,11 +249,11 @@ def render_schedule_view(
                 if active_tab == "needs_info":
                     _render_proposal_rows(
                         sched.unschedulable,
-                        empty_text="All active tasks have complete scheduling information.",
-                        primary_label="Complete info",
+                        empty_text=tr("All active tasks have complete scheduling information."),
+                        primary_label=tr("Complete info"),
                         primary_icon="edit_calendar",
                         on_primary=on_edit_task,
-                        secondary_label="Remove",
+                        secondary_label=tr("Remove"),
                         secondary_icon="visibility_off",
                         on_secondary=on_remove_from_schedule,
                         on_select_item=on_select_item,
@@ -262,11 +263,11 @@ def render_schedule_view(
                 elif active_tab == "suggestions":
                     _render_proposal_rows(
                         sched.unselected,
-                        empty_text="No unselected DRL events for this week.",
-                        primary_label="Pin to schedule",
+                        empty_text=tr("No unselected DRL events for this week."),
+                        primary_label=tr("Pin to schedule"),
                         primary_icon="push_pin",
                         on_primary=on_pin_to_schedule,
-                        secondary_label="Dismiss",
+                        secondary_label=tr("Dismiss"),
                         secondary_icon="visibility_off",
                         on_secondary=on_remove_from_schedule,
                         on_select_item=on_select_item,
@@ -312,13 +313,13 @@ def _render_proposal_rows(
                 "click", lambda chosen=item: on_select_item(chosen.id)
             ):
                 with ui.row().classes("items-center gap-2 wrap"):
-                    ui.label(item.kind.title()).classes(
+                    ui.label(tr("Notice" if item.kind == "announcement" else item.kind.title())).classes(
                         f"type-badge solid-kind-{item.kind}"
                     )
                     ui.label(item.title).classes("queue-item-title")
                     if item.points:
                         ui.label(
-                            f"+{item.points} pts"
+                            tr("+{count} pts", count=item.points)
                             + (
                                 f" · {item.training_point_category}"
                                 if item.training_point_category
@@ -339,7 +340,7 @@ def _render_proposal_rows(
                     ui.button(
                         icon="edit",
                         on_click=lambda tid=item.task_id: on_edit_extra(tid),
-                    ).props("flat round dense").tooltip("Edit task")
+                    ).props("flat round dense").tooltip(tr("Edit task"))
                 ui.button(
                     secondary_label,
                     icon=secondary_icon,
@@ -348,7 +349,7 @@ def _render_proposal_rows(
                 ui.button(
                     icon="delete_outline",
                     on_click=lambda tid=item.task_id: on_delete_task(tid),
-                ).props("flat round dense color=negative").tooltip("Delete permanently")
+                ).props("flat round dense color=negative").tooltip(tr("Delete permanently"))
 
 
 def _render_removed_rows(
@@ -362,7 +363,7 @@ def _render_removed_rows(
     if not items:
         with ui.row().classes("queue-empty items-center gap-2"):
             ui.icon("inbox", size="18px")
-            ui.label("No tasks have been removed from your schedule.")
+            ui.label(tr("No tasks have been removed from your schedule."))
         return
 
     for item in items:
@@ -371,7 +372,7 @@ def _render_removed_rows(
                 "click", lambda chosen=item: on_select_item(chosen.id)
             ):
                 with ui.row().classes("items-center gap-2 wrap"):
-                    ui.label(item.kind.title()).classes(
+                    ui.label(tr("Notice" if item.kind == "announcement" else item.kind.title())).classes(
                         f"type-badge solid-kind-{item.kind}"
                     )
                     ui.label(item.title).classes("queue-item-title")
@@ -383,15 +384,15 @@ def _render_removed_rows(
 
             with ui.row().classes("items-center gap-1 no-wrap"):
                 ui.button(
-                    "Restore",
+                    tr("Restore"),
                     icon="restore",
                     on_click=lambda tid=item.task_id: on_restore(tid),
                 ).props("outline dense no-caps color=positive")
                 ui.button(
                     icon="edit",
                     on_click=lambda tid=item.task_id: on_edit_task(tid),
-                ).props("flat round dense").tooltip("Edit task")
+                ).props("flat round dense").tooltip(tr("Edit task"))
                 ui.button(
                     icon="delete_outline",
                     on_click=lambda tid=item.task_id: on_delete_task(tid),
-                ).props("flat round dense color=negative").tooltip("Delete permanently")
+                ).props("flat round dense color=negative").tooltip(tr("Delete permanently"))

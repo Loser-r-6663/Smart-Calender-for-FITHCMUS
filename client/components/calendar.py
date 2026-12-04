@@ -7,9 +7,7 @@ from datetime import date
 from nicegui import ui
 
 from client.core.controller import ClientController
-
-
-WEEKDAY_LABELS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+from client.i18n import WEEKDAYS_SHORT, tr
 
 
 def render_calendar(
@@ -24,8 +22,8 @@ def render_calendar(
     )
 
     with ui.element("div").classes("month-grid"):
-        for label in WEEKDAY_LABELS:
-            ui.label(label).classes("weekday-label")
+        for label in WEEKDAYS_SHORT:
+            ui.label(tr(label)).classes("weekday-label")
 
         for week in weeks:
             for day in week:
@@ -59,4 +57,4 @@ def render_calendar(
                                             "event-points"
                                         )
                         if len(day_items) > 3:
-                            ui.label(f"+{len(day_items) - 3} more").classes("more-events")
+                            ui.label(tr("+{count} more", count=len(day_items) - 3)).classes("more-events")

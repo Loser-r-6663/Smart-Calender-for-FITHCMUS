@@ -28,6 +28,7 @@ from dataclasses import asdict
 from pathlib import Path
 from nicegui import app, ui
 from client.config import AppConfig
+from client.i18n import set_language
 from client.core.mock_backend import MockBackend
 from client.core.controller import ClientController
 from client.core.models import ClientUser
@@ -49,6 +50,7 @@ register_calendar_page(backend, AppConfig(mode="mock"))
 
 @ui.page("/start")
 def start():
+    set_language("en")
     app.storage.user["user"] = asdict(ClientUser("demo-user", "student", True, True))
     ui.navigate.to("/calendar")
 
@@ -105,6 +107,7 @@ async def refresh():
 
 @ui.page("/feedback/{mode}")
 def feedback(mode: str):
+    set_language("en")
     controller = ClientController(backend, ClientUser("demo-user", "student"))
     controller.state.loading = mode == "loading"
     controller.state.session_expired = mode == "expired"
