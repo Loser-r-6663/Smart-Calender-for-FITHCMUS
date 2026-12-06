@@ -13,7 +13,7 @@ RUN playwright install --with-deps chromium
 
 COPY ScrapingServer ./ScrapingServer
 COPY Database ./Database
-COPY WebServer/Scheduler .WebServer/Scheduler
+COPY WebServer/Scheduler ./WebServer/Scheduler
 COPY WebServer/Searcher/academic_search ./WebServer/Searcher/academic_search
 COPY WebServer/browser-extension ./WebServer/browser-extension
 COPY WebServer/Website ./WebServer/Website
